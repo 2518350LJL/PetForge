@@ -1,0 +1,71 @@
+# Local design notes, personal documents and assistant workspaces
+doc/
+docs/
+spec/
+specs/
+.specify/
+.claude/
+.codex/
+.agents/
+.obsidian/
+private/
+*.md
+!/README.md
+!/ROADMAP.md
+*.mdx
+*.canvas
+*.doc
+*.docx
+*.pdf
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.txt
+!requirements*.txt
+
+# Private configuration and credentials
+.env
+.env.*
+*.local.json
+config.json
+config.*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+
+# Runtime state. Only reviewed balance tables belong in version control.
+logs/
+*.log
+*.save
+*.sqlite*
+/data/*
+!/data/balance/
+/services/model-bridge/data/*
+!/services/model-bridge/data/balance/
+
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# IDE / OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
