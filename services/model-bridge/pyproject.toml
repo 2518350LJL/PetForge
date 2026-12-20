@@ -33,7 +33,7 @@ namespaces = false
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 cache_dir = ".pytest_cache/petforge-tests"
-addopts = "--strict-markers"
+addopts = "--strict-markers --import-mode=importlib"
 
 [tool.coverage.run]
 source = ["petforge_bridge"]

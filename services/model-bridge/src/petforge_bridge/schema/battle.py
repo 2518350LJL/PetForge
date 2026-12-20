@@ -50,7 +50,16 @@ class Move(Record):
     threat: bool = False
 
 
+class Control(Record):
+    mode: Literal["auto", "manual", "allow"] = "auto"
+    locked: tuple[str, ...] = ()
+    allowed: tuple[str, ...] = ()
+    reserve: int = Field(default=0, ge=0, le=10, strict=True)
+    takeover: bool = False
+
+
 class Battle(Record):
+    control: Control = Field(default_factory=Control)
     pattern: tuple[Move, ...] = ()
     winner: Literal["pet", "foe"] | None = None
     first: Literal["pet", "foe"] = "pet"

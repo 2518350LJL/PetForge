@@ -78,6 +78,7 @@ def encounter(run: Run):
     cards = (*starter(), *(c for c in run.cards if c.rule.scope == "battle"))
     b = equip(
         cards,
+        control=run.control,
         pinned=run.pinned,
         seed=run.seed + run.cleared,
         pet=pet,

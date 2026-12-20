@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from petforge_bridge.schema.battle import Battle
+from petforge_bridge.schema.battle import Battle, Control
 from petforge_bridge.schema.models import Card, Key, Origin, Proposal, Record, Rule
 
 
@@ -71,6 +71,7 @@ class Run(Record):
     length: Literal[3, 4] = 4
     phase: Literal["ready", "battle", "camp", "end"] = "ready"
     cleared: int = 0
+    control: Control = Field(default_factory=Control)
     battle: Battle | None = None
     reports: tuple[Battle, ...] = ()
     route: tuple[str, ...] = ()

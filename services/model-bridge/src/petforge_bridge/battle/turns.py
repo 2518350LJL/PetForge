@@ -3,6 +3,7 @@
 from random import Random
 
 from petforge_bridge.battle.availability import reason
+from petforge_bridge.battle.control import restricted
 from petforge_bridge.battle.elements import factor, scaled
 from petforge_bridge.battle.engine import cast, receive
 from petforge_bridge.battle.events import change, log
@@ -43,7 +44,7 @@ def _normal(b: Battle):
 
 
 def _decide(b):
-    available = tuple(c for c in b.cards if not reason(b, c))
+    available = tuple(c for c in b.cards if not reason(b, c) and not restricted(b, c))
     pinned = next((c for c in available if c.uid == b.pinned), None)
     if pinned and not b.used.get(pinned.uid):
         return pinned.uid

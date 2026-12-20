@@ -32,6 +32,7 @@ def _apply_effect(b, card, effect, cause):
                 break
             damage = scaled(effect.amount, card.rule.element, b.foe.element)
             multiplier = factor(card.rule.element, b.foe.element)
+            cap = f" · 剩余生命 {b.foe.hp}，按实扣记录" if damage > b.foe.hp else ""
             b = change(
                 b,
                 "foe",
@@ -41,7 +42,7 @@ def _apply_effect(b, card, effect, cause):
                 name,
                 uid,
                 cause=cause,
-                text=f"{effect.amount} × {multiplier}% · {card.rule.element}对{b.foe.element}",
+                text=f"{effect.amount} × {multiplier}% · {card.rule.element}对{b.foe.element}{cap}",
             )
         if kind == "drain":
             b = change(
