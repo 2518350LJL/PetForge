@@ -51,6 +51,11 @@ class Move(Record):
 
 
 class Battle(Record):
+    pattern: tuple[Move, ...] = ()
+    winner: Literal["pet", "foe"] | None = None
+    first: Literal["pet", "foe"] = "pet"
+    innate: tuple[Perk, ...] = ()
+    burn_ticks: int = 0
     pinned: str | None = None
     hand: tuple[str, ...] = ()
     intent: Move = Field(default_factory=lambda: Move(name="轻击"))

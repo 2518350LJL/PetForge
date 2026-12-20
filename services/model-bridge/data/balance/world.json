@@ -1,0 +1,254 @@
+{
+  "version": 1,
+  "pet": {
+    "name": "瞌睡猫",
+    "hp": 68,
+    "max_hp": 68,
+    "attack": 10,
+    "defense": 2,
+    "speed": 11,
+    "crit": 8,
+    "energy": 4,
+    "element": "水"
+  },
+  "hand": 3,
+  "energyCap": 10,
+  "regen": 2,
+  "roundLimit": 32,
+  "cycle": {
+    "金": "木",
+    "木": "土",
+    "土": "水",
+    "水": "火",
+    "火": "金"
+  },
+  "advantage": 125,
+  "disadvantage": 80,
+  "neutral": 100,
+  "stars": [
+    {
+      "hp": 65,
+      "turns": 7
+    },
+    {
+      "hp": 30,
+      "turns": 12
+    }
+  ],
+  "reward": 5,
+  "carryPercent": 30,
+  "carryCap": 8,
+  "enemies": [
+    {
+      "key": "bud",
+      "name": "团子菇",
+      "element": "木",
+      "hp": 30,
+      "attack": 5,
+      "defense": 0,
+      "speed": 5,
+      "moves": [
+        {
+          "name": "孢子蹭蹭",
+          "power": 0,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "菌盖弹跳",
+          "power": 3,
+          "hits": 1,
+          "threat": true
+        }
+      ]
+    },
+    {
+      "key": "crab",
+      "name": "岩蟹",
+      "element": "土",
+      "hp": 50,
+      "attack": 8,
+      "defense": 1,
+      "speed": 6,
+      "moves": [
+        {
+          "name": "钳击",
+          "power": 0,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "落岩重钳",
+          "power": 9,
+          "hits": 1,
+          "threat": true
+        },
+        {
+          "name": "双剪",
+          "power": -2,
+          "hits": 2,
+          "threat": false
+        }
+      ]
+    },
+    {
+      "key": "spark",
+      "name": "焰尾貂",
+      "element": "火",
+      "hp": 54,
+      "attack": 10,
+      "defense": 1,
+      "speed": 10,
+      "moves": [
+        {
+          "name": "火花",
+          "power": 0,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "扫尾",
+          "power": -2,
+          "hits": 2,
+          "threat": false
+        },
+        {
+          "name": "烬火扑击",
+          "power": 10,
+          "hits": 1,
+          "threat": true
+        }
+      ]
+    },
+    {
+      "key": "owl",
+      "name": "铜铃枭",
+      "element": "金",
+      "hp": 47,
+      "attack": 9,
+      "defense": 2,
+      "speed": 9,
+      "moves": [
+        {
+          "name": "点喙",
+          "power": 1,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "碎羽",
+          "power": -2,
+          "hits": 2,
+          "threat": false
+        },
+        {
+          "name": "钟鸣",
+          "power": 8,
+          "hits": 1,
+          "threat": true
+        }
+      ]
+    },
+    {
+      "key": "frog",
+      "name": "潮汐蛙",
+      "element": "水",
+      "hp": 59,
+      "attack": 8,
+      "defense": 1,
+      "speed": 7,
+      "moves": [
+        {
+          "name": "小浪",
+          "power": 0,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "叠浪",
+          "power": -2,
+          "hits": 2,
+          "threat": false
+        },
+        {
+          "name": "拍岸",
+          "power": 11,
+          "hits": 1,
+          "threat": true
+        }
+      ]
+    }
+  ],
+  "bosses": [
+    {
+      "key": "lord",
+      "name": "金甲将军",
+      "element": "金",
+      "hp": 85,
+      "attack": 11,
+      "defense": 3,
+      "speed": 8,
+      "moves": [
+        {
+          "name": "刀背",
+          "power": 0,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "开山",
+          "power": 12,
+          "hits": 1,
+          "threat": true
+        },
+        {
+          "name": "卷云",
+          "power": -4,
+          "hits": 3,
+          "threat": true
+        },
+        {
+          "name": "收刀",
+          "power": -3,
+          "hits": 1,
+          "threat": false
+        }
+      ]
+    },
+    {
+      "key": "fox",
+      "name": "赤焰九尾",
+      "element": "火",
+      "hp": 94,
+      "attack": 13,
+      "defense": 1,
+      "speed": 10,
+      "moves": [
+        {
+          "name": "焰球",
+          "power": -1,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "火雨",
+          "power": -4,
+          "hits": 2,
+          "threat": true
+        },
+        {
+          "name": "蓄火",
+          "power": -6,
+          "hits": 1,
+          "threat": false
+        },
+        {
+          "name": "九尾天火",
+          "power": 16,
+          "hits": 1,
+          "threat": true
+        }
+      ]
+    }
+  ]
+}

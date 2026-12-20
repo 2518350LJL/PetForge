@@ -1,6 +1,7 @@
 """纯数据转换。每一段伤害先扣盾，再依据实际损失决定后续事件。"""
 
 from petforge_bridge.battle.availability import reason
+from petforge_bridge.battle.elements import factor, scaled
 from petforge_bridge.battle.events import change, log
 from petforge_bridge.schema.battle import Battle, Perk
 from petforge_bridge.schema.models import Card
@@ -29,7 +30,19 @@ def _apply_effect(b, card, effect, cause):
         for _ in range(2 if kind == "double" else 1):
             if not b.foe.hp:
                 break
-            b = change(b, "foe", "hp", -effect.amount, "hit", name, uid, cause=cause)
+            damage = scaled(effect.amount, card.rule.element, b.foe.element)
+            multiplier = factor(card.rule.element, b.foe.element)
+            b = change(
+                b,
+                "foe",
+                "hp",
+                -damage,
+                "hit",
+                name,
+                uid,
+                cause=cause,
+                text=f"{effect.amount} × {multiplier}% · {card.rule.element}对{b.foe.element}",
+            )
         if kind == "drain":
             b = change(
                 b,
@@ -45,6 +58,8 @@ def _apply_effect(b, card, effect, cause):
         return b
     if kind in ("stun", "dodge", "burn"):
         value = effect.amount if kind == "burn" else effect.turns
+        if kind == "burn":
+            b = b.model_copy(update={"burn_ticks": 2})
         return log(
             b.model_copy(update={kind: value}),
             kind,
