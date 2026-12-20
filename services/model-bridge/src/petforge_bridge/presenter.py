@@ -61,6 +61,17 @@ def battle_view(b):
     return {**value, "cards": cards, "incoming": enemy_power(b), "danger": dangerous(b)}
 
 
+def job_view(job):
+    if not job:
+        return None
+    details = job.model_dump(mode="json", include={"token", "mode", "materials", "price"})
+    return (
+        details
+        if job.mode == "chaos"
+        else {**details, "choices": [q.model_dump(mode="json") for q in job.choices]}
+    )
+
+
 def present(profile):
     r = profile.run
     n = r.cleared if r.phase != "end" else len(r.reports) - 1
@@ -90,6 +101,7 @@ def present(profile):
         "revision": profile.revision,
         "run": run,
         "progress": progress,
+        "job": job_view(r.job),
         "enemy": enemy["key"] if enemy else "bud",
         "next": {k: enemy[k] for k in ("name", "element")} if enemy else None,
         "battle": battle_view(r.battle) if r.battle else None,

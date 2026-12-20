@@ -4,8 +4,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from petforge_bridge.schema.battle import Battle, Control
-from petforge_bridge.schema.models import Card, Key, Origin, Proposal, Record, Rule
+from petforge_bridge.schema.battle import Battle, Control, Event, Strategy
+from petforge_bridge.schema.models import Card, Element, Key, Origin, Proposal, Record, Rule
 
 
 class Quote(Record):
@@ -27,6 +27,9 @@ class Blueprint(Record):
 
 
 class Wish(Record):
+    signature: str = ""
+    reroll: bool = False
+    element: Element | None = None
     token: Key
     run_id: Key
     source: Origin
@@ -60,9 +63,29 @@ class History(Record):
     name: str
     intent: str
     status: str
+    proposal: Proposal | None = None
+    quote: Quote | None = None
     notes: tuple[str, ...] = ()
     card_id: Key | None = None
     model: str = ""
+
+
+class Work(Record):
+    token: Key
+    mode: Literal["evolve", "focus", "regular", "chaos"]
+    materials: tuple[Key, ...]
+    choices: tuple[Quote, ...]
+    price: int
+    failed: bool = False
+
+
+class Fusion(Record):
+    token: Key
+    product: Key
+    inputs: tuple[Card, ...]
+    positions: tuple[int, ...]
+    pinned: Key | None
+    blocked: str = ""
 
 
 class Run(Record):
@@ -77,19 +100,39 @@ class Run(Record):
     route: tuple[str, ...] = ()
     stars: tuple[int, ...] = ()
     tutorial: bool = False
+    settled: bool = False
+    balance: int = 0
+    earned: tuple[str, ...] = ()
+    unlocked_now: tuple[str, ...] = ()
+    loot_taken: bool = False
+    growth: int = 0
+    job: Work | None = None
+    latest: Fusion | None = None
+    forged: dict[str, int] = Field(default_factory=dict)
     offers: tuple[str, ...] = ()
     seeds: int = Field(default=0, ge=0)
     ore: int = Field(default=0, ge=0)
     cards: tuple[Card, ...] = ()
     carried: tuple[Key, ...] = ()
+    copies: dict[Key, Key] = Field(default_factory=dict)
     pinned: Key | None = None
     relics: tuple[str, ...] = ()
     hourglasses: int = 0
     draft: Draft | None = None
     wish: Wish | None = None
+    cache: dict[str, Draft] = Field(default_factory=dict)
 
 
 class Profile(Record):
+    xp: int = 0
+    wins: int = 0
+    adventures: int = 0
+    memory: tuple[str, ...] = ()
+    personality: str = "好奇"
+    carry: int = 0
+    achievements: tuple[str, ...] = ()
+    discoveries: dict[str, tuple[Event, ...]] = Field(default_factory=dict)
+    favorites: tuple[str, ...] = ()
     format: Literal[1] = 1
     revision: int = 0
     run: Run = Field(default_factory=Run)
@@ -98,6 +141,9 @@ class Profile(Record):
     signatures: tuple[Key, ...] = ()
     free_signatures: int = Field(default=0, ge=0, le=3)
     library: tuple[Blueprint, ...] = ()
+    lessons: tuple[Strategy, ...] = ()
+    active_lesson: str | None = None
+    phrases: dict[str, str] = Field(default_factory=dict)
     history: tuple[History, ...] = ()
     ideas: tuple[Draft, ...] = ()
     receipts: dict[str, str] = Field(default_factory=dict)

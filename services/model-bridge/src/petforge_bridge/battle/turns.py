@@ -2,8 +2,9 @@
 
 from random import Random
 
-from petforge_bridge.battle.availability import reason
+from petforge_bridge.battle.availability import CONDITIONS, matches, reason
 from petforge_bridge.battle.control import restricted
+from petforge_bridge.battle.effects import bonus, wake
 from petforge_bridge.battle.elements import factor, scaled
 from petforge_bridge.battle.engine import cast, receive
 from petforge_bridge.battle.events import change, log
@@ -43,8 +44,10 @@ def _normal(b: Battle):
     )
 
 
-def _decide(b):
-    available = tuple(c for c in b.cards if not reason(b, c) and not restricted(b, c))
+def _decide(b, held=()):
+    available = tuple(
+        c for c in b.cards if c.uid not in held and not reason(b, c) and not restricted(b, c)
+    )
     pinned = next((c for c in available if c.uid == b.pinned), None)
     if pinned and not b.used.get(pinned.uid):
         return pinned.uid
@@ -58,10 +61,41 @@ def _decide(b):
     return "basic"
 
 
+def _autopilot(b):
+    if not b.lesson:
+        return b, _decide(b)
+    labels = {**CONDITIONS, "opening": "开场", "always": "随时"}
+    held = tuple(o.uid for o in b.lesson.orders)
+    for order in b.lesson.orders:
+        card = next((c for c in b.cards if c.uid == order.uid), None)
+        if not card:
+            why = "缺少对应版本"
+        elif not matches(b, order.when):
+            why = "条件未到"
+        else:
+            why = reason(b, card) or restricted(b, card)
+        message = f"v{b.lesson.version} · {labels[order.when]} → {order.label}"
+        b = log(
+            b,
+            "skip" if why else "teach",
+            b.lesson.name,
+            uid=b.lesson.uid,
+            text=message + (" · " + why if why else ""),
+        )
+        if not why:
+            return b, order.uid
+    fallback = b.lesson.fallback
+    if b.control.takeover or b.control.mode == "manual":
+        return b, "basic"
+    return b, _decide(b, held) if fallback == "auto" else fallback
+
+
 def _pet(b, command):
+    if command == "auto":
+        b, command = _autopilot(b)
     if b.asleep and command in ("auto", "wait", "basic"):
         return log(b, "rest", b.pet.name, target="pet", text="睡眠中，等待苏醒")
-    chosen = _decide(b) if command == "auto" else command
+    chosen = command
     if chosen == "basic":
         return _normal(b)
     if chosen == "wait":
@@ -103,7 +137,15 @@ def _next(b):
     turn = b.turn + 1
     move = b.pattern[(turn - 1) % len(b.pattern)] if b.pattern else b.intent
     b = b.model_copy(update={"turn": turn, "hand": draw(b, turn), "intent": move})
-    return change(b, "pet", "energy", WORLD["regen"], "regen", "回合回复", cap=WORLD["energyCap"])
+    return change(
+        b,
+        "pet",
+        "energy",
+        WORLD["regen"] + bonus(b, "regen_bonus"),
+        "regen",
+        "回合回复",
+        cap=WORLD["energyCap"],
+    )
 
 
 def _finish(b):
@@ -124,14 +166,11 @@ def advance(b: Battle, command="auto", *, paused=False, speed=1) -> Battle:
     current = b.model_copy(update={"step": b.step + 1})
     updated = _pet(current, command) if b.actor == "pet" else _foe(current)
     if updated.asleep and b.actor == "foe":
-        updated = updated.model_copy(update={"asleep": updated.asleep - 1})
-        if not updated.asleep:
-            updated = log(
-                updated.model_copy(update={"awake_turn": updated.turn + 1, "dream_damage": 0}),
-                "wake",
-                b.pet.name,
-                target="pet",
-            )
+        updated = (
+            wake(updated)
+            if updated.asleep == 1
+            else updated.model_copy(update={"asleep": updated.asleep - 1})
+        )
     next_actor = "pet" if b.actor == "foe" else "foe"
     if not updated.pet.hp or not updated.foe.hp:
         return _finish(updated)

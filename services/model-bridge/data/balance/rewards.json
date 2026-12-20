@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "relics": [
+    {
+      "key": "pillow",
+      "name": "满月枕",
+      "kind": "dream",
+      "value": 200,
+      "description": "苏醒时反弹睡中实伤的 200%，无伤则回 5 血。"
+    },
+    {
+      "key": "thorn",
+      "name": "刺猬梦境",
+      "kind": "break_back",
+      "value": 13,
+      "description": "每次护盾被打破，反击 13 点。"
+    },
+    {
+      "key": "clock",
+      "name": "坏掉的闹钟",
+      "kind": "alarm",
+      "value": 1,
+      "description": "一入睡就立刻醒来。睡眠中的承伤也会变成零。"
+    },
+    {
+      "key": "gong",
+      "name": "惊梦锣",
+      "kind": "wake_hit",
+      "value": 14,
+      "description": "每次苏醒时震出 14 点伤害。"
+    },
+    {
+      "key": "shell",
+      "name": "海螺耳塞",
+      "kind": "wake_guard",
+      "value": 8,
+      "description": "每次苏醒获得 8 点护盾。"
+    },
+    {
+      "key": "needle",
+      "name": "织梦针",
+      "kind": "echo_guard",
+      "value": 6,
+      "description": "每次反伤后补 6 点护盾。"
+    },
+    {
+      "key": "puff",
+      "name": "松叶垫",
+      "kind": "sleep_guard",
+      "value": 7,
+      "description": "入睡时再得 7 点护盾。"
+    },
+    {
+      "key": "tea",
+      "name": "桂花茶",
+      "kind": "wake_heal",
+      "value": 8,
+      "description": "每次睡醒多回 8 点生命。"
+    },
+    {
+      "key": "claw",
+      "name": "磨爪石",
+      "kind": "attack",
+      "value": 5,
+      "description": "本局每场开战时攻击力 +5。"
+    },
+    {
+      "key": "plate",
+      "name": "陶瓦盔",
+      "kind": "defense",
+      "value": 3,
+      "description": "本局防御 +3，对多段攻击尤其有效。"
+    },
+    {
+      "key": "fruit",
+      "name": "长生果",
+      "kind": "health",
+      "value": 22,
+      "description": "本局每一战的最大生命和初始生命 +22。"
+    },
+    {
+      "key": "bell",
+      "name": "回声铃",
+      "kind": "regen_bonus",
+      "value": 1,
+      "description": "每回合额外回复 1 点能量。"
+    },
+    {
+      "key": "bed",
+      "name": "云锦被",
+      "kind": "start_guard",
+      "value": 17,
+      "description": "每场开局就有 17 点护盾。"
+    },
+    {
+      "key": "meteor",
+      "name": "星屑",
+      "kind": "hit_bonus",
+      "value": 4,
+      "description": "直接伤害类技能每段基础伤害 +4。"
+    },
+    {
+      "key": "lens",
+      "name": "鹰眼镜",
+      "kind": "crit",
+      "value": 45,
+      "description": "本局普攻暴击率 +45 个百分点。"
+    }
+  ],
+  "badges": [
+    {
+      "key": "rare",
+      "name": "把牛吹上天",
+      "description": "铸造一张罕见技能"
+    },
+    {
+      "key": "failed",
+      "name": "它有自己的想法",
+      "description": "收下混沌融合的合法失败品"
+    },
+    {
+      "key": "evolved",
+      "name": "再长一颗牙",
+      "description": "亲手进化一招"
+    },
+    {
+      "key": "dream",
+      "name": "起床气",
+      "description": "睡中受伤，醒来按承伤还击"
+    },
+    {
+      "key": "quiet",
+      "name": "躺赢",
+      "description": "不普攻、不主动造成伤害，靠被动获胜"
+    },
+    {
+      "key": "repair",
+      "name": "拆了又补",
+      "description": "护盾破裂，反击后立刻回盾"
+    },
+    {
+      "key": "alarm",
+      "name": "早八奇迹",
+      "description": "同一行动入睡、苏醒并震伤敌人"
+    },
+    {
+      "key": "safe",
+      "name": "一夜好梦",
+      "description": "整段睡眠没有掉血，触发无伤恢复"
+    },
+    {
+      "key": "inventor",
+      "name": "这招我取的名",
+      "description": "自创技能参与特殊联动"
+    },
+    {
+      "key": "last",
+      "name": "猫有九命",
+      "description": "以不足两成生命击败对手"
+    }
+  ],
+  "freeAt": [
+    6,
+    14,
+    24
+  ],
+  "bondAt": [
+    0,
+    8,
+    18
+  ],
+  "slotAt": [
+    1,
+    2,
+    3,
+    5,
+    7,
+    9
+  ],
+  "unlockAt": {
+    "echo_guard": 2,
+    "dream": 4,
+    "sleep_guard": 6,
+    "alarm": 8
+  },
+  "innate": [
+    {
+      "name": "好梦回甘",
+      "kind": "wake_heal",
+      "value": 3,
+      "uid": "talent"
+    }
+  ]
+}

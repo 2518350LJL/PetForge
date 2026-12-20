@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 from petforge_bridge.service import Game
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def browser():
     with sync_playwright() as driver:
         channel = os.environ.get("PETFORGE_BROWSER")

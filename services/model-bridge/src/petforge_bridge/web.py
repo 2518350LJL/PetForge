@@ -10,7 +10,7 @@ import webbrowser
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, ValidationError
@@ -20,6 +20,8 @@ from petforge_bridge.battle.control import update_control
 from petforge_bridge.battle.run import begin, collect, step
 from petforge_bridge.compiler.api import cancel, confirm
 from petforge_bridge.compiler.fallback import choose
+from petforge_bridge.compiler.routes import complete_cloud, forge, negotiate, reroll
+from petforge_bridge.llm.cloud import Cloud
 from petforge_bridge.presenter import present, preview
 from petforge_bridge.schema.actions import validate_action
 from petforge_bridge.schema.models import Key, Record
@@ -51,6 +53,9 @@ def perform(game, cmd):
         return {"preview": preview(p, d["uid"])}
     actions = {
         "start": (begin, (), {}),
+        "forge": (forge, (), {"token": cmd.key, **d}),
+        "negotiate": (negotiate, (), d),
+        "reroll": (reroll, (), {"new_token": cmd.key, **d}),
         "act": (step, (d.get("uid", "auto"),), {}),
         "collect": (collect, (), {}),
         "control": (update_control, (d,), {}),
@@ -84,7 +89,9 @@ def failure(message, status=400):
     return JSONResponse({"error": message}, status_code=status)
 
 
-def create_app(game=None):
+def create_app(game=None, cloud=None):
+    cloud = cloud or Cloud()
+    pending = set()
     game = game or Game()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     nonce = secrets.token_hex(24)
@@ -118,20 +125,39 @@ def create_app(game=None):
     @app.get("/api/state")
     def state():
         try:
-            return {"nonce": nonce, **present(game.read())}
+            return {"nonce": nonce, "cloud": cloud.summary(), **present(game.read())}
         except CorruptSave as exc:
             return {"nonce": nonce, "damaged": str(exc)}
         except OSError:
             return failure("暂时无法读取档案，请检查存档目录", 503)
 
     @app.post("/api/act")
-    async def act(request: Request):
+    async def act(request: Request, background: BackgroundTasks):
         try:
             cmd = await read_body(request)
             if cmd.action == "recover":
                 await run_in_threadpool(game.store.recover)
                 return await run_in_threadpool(state)
-            return await run_in_threadpool(perform, game, cmd)
+            if cmd.action in ("configure", "offline"):
+                if cmd.action == "configure":
+                    cloud.configure(**cmd.data)
+                else:
+                    cloud.off()
+                return await run_in_threadpool(state)
+            result = await run_in_threadpool(perform, game, cmd)
+            if cmd.action in {"forge", "reroll"}:
+                wish = result["run"]["wish"]
+                # 重放回执和刷新页面不能触发第二笔调用。同一个 token 只安排一次。
+                if (
+                    wish
+                    and wish["source"] == "cloud"
+                    and cmd.key == wish["token"]
+                    and not result["run"]["draft"]
+                    and cmd.key not in pending
+                ):
+                    pending.add(cmd.key)
+                    background.add_task(complete_cloud, game, cloud, cmd.key)
+            return {**result, "cloud": cloud.summary()}
         except (ValidationError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
             return failure("输入格式不匹配，请检查名称、效果和数值")
         except ValueError as exc:

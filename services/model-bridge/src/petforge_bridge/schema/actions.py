@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import Field, StrictBool
 
-from petforge_bridge.schema.models import Element, Key, Record, Title
+from petforge_bridge.schema.models import Element, Key, Proposal, Record, Title
 
 
 class Empty(Record):
@@ -34,7 +34,36 @@ class Permissions(Record):
     takeover: StrictBool = False
 
 
+class Creation(Record):
+    name: str = Field(max_length=24)
+    source: Literal["template", "manual", "external", "cloud"]
+    intent: str = Field(default="", max_length=320)
+    invited: StrictBool = False
+    index: int | None = Field(default=None, strict=True, ge=0, le=25)
+    element: Element | None = None
+    cost: Literal["limit", "blood", "energy"] = "limit"
+    manual: Proposal | None = None
+
+
+class Negotiate(Token):
+    cost: Literal["limit", "blood", "energy"]
+    element: Element | None = None
+
+
+class Configure(Record):
+    consent: StrictBool
+    endpoint: str = Field(max_length=300)
+    model: str = Field(max_length=120)
+    key: str = Field(max_length=512, repr=False)
+    limit: int = Field(ge=1, le=50, strict=True)
+
+
 ACTIONS = {
+    "forge": Creation,
+    "negotiate": Negotiate,
+    "reroll": Token,
+    "configure": Configure,
+    "offline": Empty,
     "start": Empty,
     "collect": Empty,
     "recover": Empty,

@@ -7,7 +7,7 @@ from pydantic import TypeAdapter
 
 from petforge_bridge.collection.capacity import require_room
 from petforge_bridge.compiler.balance import assess
-from petforge_bridge.meta.progress import check, snapshot
+from petforge_bridge.meta.progress import award, check, snapshot
 from petforge_bridge.schema.models import Card, Proposal, Title
 from petforge_bridge.schema.profile import Blueprint, Draft, History, Profile, Wish
 
@@ -22,6 +22,8 @@ def note(item, status: str, *, card=None, notes=()):
         name=item.name,
         intent=item.intent,
         status=status,
+        proposal=getattr(item, "raw", None),
+        quote=getattr(item, "quote", None),
         notes=tuple(notes),
         model=getattr(item, "model", ""),
         card_id=card.uid if card else None,
@@ -50,8 +52,13 @@ def request(
     invited=False,
     concession="limit",
     generation=0,
+    signature="",
+    element=None,
+    reroll=False,
 ) -> Profile:
     in_camp(p)
+    if p.run.job:
+        raise ValueError("请先完成当前加工")
     _check_room(p)
     if source not in {"manual", "external", "template", "cloud"}:
         raise ValueError("未知创作入口")
@@ -69,6 +76,9 @@ def request(
         invited=invited,
         concession=concession,
         generation=generation,
+        signature=signature,
+        element=element,
+        reroll=reroll,
     )
     if p.run.wish == item:
         return p
@@ -84,6 +94,13 @@ def _require(item, token, p):
     return item
 
 
+def quote_for(wish, raw):
+    actual = raw.model_copy(
+        update={"name": wish.name or raw.name, "element": wish.element or raw.element}
+    )
+    return assess(actual, wish.concession)
+
+
 def offer(p: Profile, token: str, proposal: Proposal, *, model="", origin=None) -> Profile:
     in_camp(p)
     wish = _require(p.run.wish, token, p)
@@ -94,8 +111,7 @@ def offer(p: Profile, token: str, proposal: Proposal, *, model="", origin=None) 
             return p
         raise ValueError("本次请求已有候选，不能用迟到结果覆盖")
     raw = Proposal.model_validate(proposal)
-    actual = raw if not wish.name else raw.model_copy(update={"name": wish.name})
-    quote = assess(actual, wish.concession)
+    quote = quote_for(wish, raw)
     view = snapshot(p)
     missing = tuple(e.kind for e in quote.rule.effects if e.kind not in view.opened)
     draft = Draft(
@@ -110,7 +126,11 @@ def offer(p: Profile, token: str, proposal: Proposal, *, model="", origin=None) 
         model=model,
         generation=wish.generation,
     )
-    run = p.run.model_copy(update={"draft": draft})
+    price = int(wish.reroll and not missing)
+    if p.run.ore < price:
+        raise ValueError("重抽需要 1 铸料")
+    cache = {**p.run.cache, wish.signature: draft} if wish.signature else p.run.cache
+    run = p.run.model_copy(update={"draft": draft, "cache": cache, "ore": p.run.ore - price})
     ideas = (*p.ideas, draft) if missing else p.ideas
     entry = note(draft, "locked" if missing else "preview", notes=quote.notes)
     return p.model_copy(update={"run": run, "ideas": ideas, "history": (*p.history, entry)})
@@ -136,8 +156,7 @@ def confirm(p: Profile, token: str) -> Profile:
         raise ValueError("请在原铸造入口确认")
     _check_room(p)
     wish = _require(p.run.wish, token, p)
-    raw = d.raw.model_copy(update={"name": wish.name or d.raw.name})
-    q = assess(raw, wish.concession)
+    q = quote_for(wish, d.raw)
     if q != d.quote:
         raise ValueError("报价过期，请重新预览")
     check(snapshot(p), tuple(e.kind for e in q.rule.effects))
@@ -151,14 +170,15 @@ def confirm(p: Profile, token: str) -> Profile:
             "cards": (*p.run.cards, card),
             "draft": None,
             "wish": None,
-            "pinned": card.uid,
+            "pinned": card.uid if card.rule.scope == "battle" else p.run.pinned,
         }
     )
     recipe = Blueprint(card=card, rare=q.rare)
-    return p.model_copy(
+    result = p.model_copy(
         update={
             "run": run,
             "library": (*p.library, recipe),
             "history": (*p.history, note(d, "confirmed", card=card, notes=q.notes)),
         }
     )
+    return award(result, ("rare",)) if q.rare else result

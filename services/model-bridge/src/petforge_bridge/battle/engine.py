@@ -1,6 +1,7 @@
 """纯数据转换。每一段伤害先扣盾，再依据实际损失决定后续事件。"""
 
 from petforge_bridge.battle.availability import reason
+from petforge_bridge.battle.effects import after_hit, bonus, enter_sleep, wake
 from petforge_bridge.battle.elements import factor, scaled
 from petforge_bridge.battle.events import change, log
 from petforge_bridge.schema.battle import Battle, Perk
@@ -30,7 +31,8 @@ def _apply_effect(b, card, effect, cause):
         for _ in range(2 if kind == "double" else 1):
             if not b.foe.hp:
                 break
-            damage = scaled(effect.amount, card.rule.element, b.foe.element)
+            amount = effect.amount + bonus(b, "hit_bonus")
+            damage = scaled(amount, card.rule.element, b.foe.element)
             multiplier = factor(card.rule.element, b.foe.element)
             cap = f" · 剩余生命 {b.foe.hp}，按实扣记录" if damage > b.foe.hp else ""
             b = change(
@@ -42,7 +44,7 @@ def _apply_effect(b, card, effect, cause):
                 name,
                 uid,
                 cause=cause,
-                text=f"{effect.amount} × {multiplier}% · {card.rule.element}对{b.foe.element}{cap}",
+                text=f"{amount} × {multiplier}% · {card.rule.element}对{b.foe.element}{cap}",
             )
         if kind == "drain":
             b = change(
@@ -73,19 +75,9 @@ def _apply_effect(b, card, effect, cause):
     value = getattr(effect, "percent", getattr(effect, "amount", 1))
     perk = Perk(kind=kind, value=value, uid=uid, name=name)
     if kind == "sleep":
-        return log(
-            b.model_copy(update={"asleep": effect.turns, "dream_damage": 0}),
-            "sleep",
-            name,
-            uid=uid,
-            target="pet",
-            amount=effect.turns,
-            cause=cause,
-        )
+        return enter_sleep(b, effect.turns, name, uid, cause)
     if kind == "wake":
-        return log(
-            b.model_copy(update={"asleep": 0}), "wake", name, uid=uid, target="pet", cause=cause
-        )
+        return wake(b, name, uid, cause)
     active = tuple(p for p in b.active if (p.kind, p.uid) != (kind, uid))
     return log(
         b.model_copy(update={"active": (*active, perk)}),
@@ -115,7 +107,9 @@ def cast(b: Battle, uid: str) -> Battle:
         if cost.kind == "blood":
             price = (b.pet.max_hp * cost.percent + 99) // 100
             result = change(result, "pet", "hp", -price, "cost", rule.name, uid, cause=cause)
-    for effect in rule.effects:
+    # 同一张卡先挂被动，再触发入睡，避免编辑顺序无意禁用效果。
+    delayed = {"sleep", "wake"}
+    for effect in sorted(rule.effects, key=lambda e: e.kind in delayed):
         result = _apply_effect(result, card, effect, cause)
     return result
 
@@ -135,21 +129,4 @@ def receive(b: Battle, amount: int, *, source=None, text="", cause=None) -> Batt
     hit = b.events[-1]
     if hit.amount and b.asleep:
         b = b.model_copy(update={"dream_damage": b.dream_damage + hit.amount})
-    if not hit.amount:
-        return b
-    for perk in tuple(b.active):
-        if perk.kind == "reflect" and b.foe.hp > 0:
-            value = hit.amount * perk.value // 100
-            b = change(
-                b,
-                "foe",
-                "hp",
-                -value,
-                "reflect",
-                perk.name,
-                perk.uid,
-                text=f"实扣 {hit.amount} × {perk.value}%",
-                cause=hit.seq,
-            )
-            b = b.model_copy(update={"active": tuple(p for p in b.active if p != perk)})
-    return b
+    return after_hit(b, hit, absorbed > 0 and b.pet.guard == 0)

@@ -58,7 +58,23 @@ class Control(Record):
     takeover: bool = False
 
 
+class Order(Record):
+    when: str
+    uid: str
+    label: str
+
+
+class Strategy(Record):
+    uid: str
+    name: str
+    version: int
+    orders: tuple[Order, ...]
+    fallback: Literal["auto", "basic", "wait"] = "auto"
+    source: Literal["phrase", "manual"] = "manual"
+
+
 class Battle(Record):
+    lesson: Strategy | None = None
     control: Control = Field(default_factory=Control)
     pattern: tuple[Move, ...] = ()
     winner: Literal["pet", "foe"] | None = None
