@@ -30,9 +30,7 @@ class WorkspaceIsolationTests(unittest.TestCase):
 
     def _check_ignore(self, service_relative_path, verbose=False):
         """Run git check-ignore for a path that is relative to services/model-bridge."""
-        git_relative_path = (
-            SERVICE_RELATIVE_DIR / service_relative_path
-        ).as_posix()
+        git_relative_path = (SERVICE_RELATIVE_DIR / service_relative_path).as_posix()
         command = ["git", "-C", str(REPO_ROOT), "check-ignore", "--no-index"]
         command.append("-v" if verbose else "--quiet")
         command.extend(["--", git_relative_path])
@@ -47,10 +45,7 @@ class WorkspaceIsolationTests(unittest.TestCase):
                 check=False,
             )
         except OSError as exc:
-            self.fail(
-                "git could not be executed for check-ignore "
-                f"({git_relative_path!r}): {exc}"
-            )
+            self.fail(f"git could not be executed for check-ignore ({git_relative_path!r}): {exc}")
         return result
 
     def _assert_ignored_by_project_gitignore(self, service_relative_path):
@@ -115,14 +110,10 @@ class WorkspaceIsolationTests(unittest.TestCase):
         )
 
     def test_pytest_cache_probe_is_ignored(self):
-        self._assert_ignored_by_project_gitignore(
-            ".pytest_cache/petforge-tests/probe"
-        )
+        self._assert_ignored_by_project_gitignore(".pytest_cache/petforge-tests/probe")
 
     def test_isolated_test_data_is_ignored(self):
-        self._assert_ignored_by_project_gitignore(
-            "data/isolated-test/probe.json"
-        )
+        self._assert_ignored_by_project_gitignore("data/isolated-test/probe.json")
 
     def test_isolated_directory_has_no_tracked_files(self):
         result = subprocess.run(
