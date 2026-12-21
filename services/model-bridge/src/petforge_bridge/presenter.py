@@ -2,10 +2,14 @@
 
 from petforge_bridge.battle.availability import reason
 from petforge_bridge.battle.control import restricted
+from petforge_bridge.battle.elements import attributes
 from petforge_bridge.battle.run import foe_info
 from petforge_bridge.battle.turns import advance, dangerous, enemy_power
 from petforge_bridge.compiler.fallback import templates
-from petforge_bridge.meta.progress import snapshot
+from petforge_bridge.content import BADGES, RELICS, REWARDS, WORLD
+from petforge_bridge.meta.progress import bond_slots, snapshot
+from petforge_bridge.meta.strategies import active, available
+from petforge_bridge.schema.battle import Fighter
 
 
 def preview(profile, uid):
@@ -94,14 +98,64 @@ def present(profile):
             "stars",
             "tutorial",
             "offers",
+            "balance",
+            "earned",
+            "unlocked_now",
+            "copies",
         },
     )
     progress = snapshot(profile).model_dump(mode="json")
+    panel, refs = attributes(Fighter(**WORLD["pet"]), r.cards)
+    lesson = active(profile)
+    latest = r.latest.model_dump(include={"product", "blocked"}) if r.latest else None
+    reports = [
+        {"name": v.foe.name, "turn": v.turn, "hp": v.pet.hp, "winner": v.winner} for v in r.reports
+    ]
+    unlocks = {k: max(0, v - profile.xp) for k, v in REWARDS["unlockAt"].items()}
+    hero = profile.model_dump(
+        mode="json",
+        include={
+            "xp",
+            "wins",
+            "adventures",
+            "memory",
+            "personality",
+            "carry",
+            "achievements",
+            "discoveries",
+            "favorites",
+            "lessons",
+            "active_lesson",
+            "phrases",
+            "signatures",
+            "free_signatures",
+            "ideas",
+        },
+    )
     return {
         "revision": profile.revision,
         "run": run,
         "progress": progress,
         "job": job_view(r.job),
+        "latest": latest,
+        "reports": reports,
+        "hero": hero,
+        "starter": [c.model_dump(mode="json") for c in available(profile) if c.source == "base"],
+        "lesson": lesson.model_dump(mode="json") if lesson else None,
+        "attributes": panel.model_dump(),
+        "mods": [v.model_dump() for v in refs],
+        "unlocks": unlocks,
+        "bond_slots": bond_slots(profile),
+        "rules": {
+            "carry": WORLD["carryPercent"],
+            "cap": WORLD["carryCap"],
+            "slotAt": REWARDS["slotAt"],
+            "freeAt": REWARDS["freeAt"],
+            "bondAt": REWARDS["bondAt"],
+        },
+        "relics": {k: RELICS[k] for k in (*r.relics, *r.offers)},
+        "badges": {k: BADGES[k] for k in profile.achievements},
+        "badge_count": len(BADGES),
         "enemy": enemy["key"] if enemy else "bud",
         "next": {k: enemy[k] for k in ("name", "element")} if enemy else None,
         "battle": battle_view(r.battle) if r.battle else None,

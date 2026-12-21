@@ -57,7 +57,7 @@ def prepare(p, *, name, phrase="", orders=(), fallback="auto"):
         orders = tuple(_phrase(s, cards) for s in re.split(r"[；;\n]", phrase) if s.strip())
     if not 1 <= len(orders) <= 5:
         raise ValueError("请安排 1～5 条教导")
-    rules = tuple(_order(row, cards) for row in orders)
+    rules = tuple(_order(row, cards, p.run.copies) for row in orders)
     version = 1 + sum(s.name == name for s in p.lessons)
     return Strategy(
         uid="pending",
@@ -69,13 +69,18 @@ def prepare(p, *, name, phrase="", orders=(), fallback="auto"):
     )
 
 
-def _order(row, cards):
+def _order(row, cards, copies):
     if set(row) != {"uid", "when"} or row["when"] not in WHEN:
         raise ValueError("教导只允许选择条件和招式")
     card = next((c for c in cards if c.uid == row["uid"]), None)
     if not card:
         raise ValueError("未持有这张牌，无法新增教导")
-    return Order(when=row["when"], uid=card.uid, label=card.rule.name)
+    return Order(
+        when=row["when"],
+        uid=card.uid,
+        label=card.rule.name,
+        blueprint=copies.get(card.uid, card.uid),
+    )
 
 
 def teach(p, **settings):
@@ -101,8 +106,12 @@ def active(p):
     sources = {old: key for key, old in p.run.copies.items() if key in owned}
 
     def resolve(order):
-        original = p.run.copies.get(order.uid, order.uid)
-        uid = order.uid if order.uid in owned else sources.get(original, original)
+        original = order.blueprint or p.run.copies.get(order.uid, order.uid)
+        uid = (
+            order.uid
+            if order.uid in owned
+            else (original if original in owned else sources.get(original, original))
+        )
         return order.model_copy(update={"uid": uid})
 
     return lesson.model_copy(update={"orders": tuple(resolve(o) for o in lesson.orders)})

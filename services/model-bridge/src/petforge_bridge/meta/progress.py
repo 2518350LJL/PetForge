@@ -185,3 +185,11 @@ def discovery_events(b):
         if 0 < b.pet.hp * 5 < b.pet.max_hp:
             result["last"] = (len(b.events),)
     return result
+
+
+def favorite(p, uid):
+    if uid not in p.discoveries:
+        raise ValueError("先在战斗中达成奇效")
+    if uid in p.favorites:
+        return p
+    return p.model_copy(update={"favorites": (*p.favorites, uid)})

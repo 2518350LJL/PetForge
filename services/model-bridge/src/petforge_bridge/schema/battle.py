@@ -59,6 +59,7 @@ class Control(Record):
 
 
 class Order(Record):
+    blueprint: str | None = None
     when: str
     uid: str
     label: str

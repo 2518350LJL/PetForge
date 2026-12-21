@@ -19,10 +19,15 @@ from starlette.concurrency import run_in_threadpool
 from petforge_bridge.battle.control import update_control
 from petforge_bridge.battle.run import begin, collect, step
 from petforge_bridge.compiler.api import cancel, confirm
+from petforge_bridge.compiler.blueprints import reproduce
 from petforge_bridge.compiler.fallback import choose
+from petforge_bridge.compiler.fusion import complete, plan
 from petforge_bridge.compiler.routes import complete_cloud, forge, negotiate, reroll
 from petforge_bridge.llm.cloud import Cloud
-from petforge_bridge.presenter import present, preview
+from petforge_bridge.meta.progress import favorite, take
+from petforge_bridge.meta.settlement import bind, discard_plan, pin, release, restart, undo
+from petforge_bridge.meta.strategies import prepare, select, teach
+from petforge_bridge.presenter import battle_view, present, preview
 from petforge_bridge.schema.actions import validate_action
 from petforge_bridge.schema.models import Key, Record
 from petforge_bridge.service import Game
@@ -51,8 +56,28 @@ def perform(game, cmd):
         if p.revision != cmd.revision:
             raise ValueError("战场已经变化，请重选技能")
         return {"preview": preview(p, d["uid"])}
+    if op == "test_lesson":
+        return {"lesson": prepare(game.read(), **d).model_dump(mode="json")}
+    if op == "report":
+        r = game.read().run
+        if d["index"] >= len(r.reports):
+            raise ValueError("找不到这场战报")
+        return {"report": battle_view(r.reports[d["index"]])}
     actions = {
-        "start": (begin, (), {}),
+        "start": (begin, (), d),
+        "restart": (restart, (), {}),
+        "plan": (plan, (), {"token": cmd.key, **d}),
+        "commit": (complete, (), d),
+        "discard": (discard_plan, (), d),
+        "take": (take, (), d),
+        "teach": (teach, (), d),
+        "select_lesson": (select, (), d),
+        "favorite": (favorite, (), d),
+        "undo": (undo, (), d),
+        "copy": (reproduce, (), d),
+        "bind": (bind, (), d),
+        "release": (release, (), d),
+        "pin": (pin, (), d),
         "forge": (forge, (), {"token": cmd.key, **d}),
         "negotiate": (negotiate, (), d),
         "reroll": (reroll, (), {"new_token": cmd.key, **d}),

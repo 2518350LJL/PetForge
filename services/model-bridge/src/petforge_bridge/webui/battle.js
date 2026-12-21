@@ -75,7 +75,7 @@ export function board(s,ui){
     ui.paused?'指挥中 · 选择技能查看预览':b.control.mode==='manual'?'普通攻击 · 技能交给你':'自动战斗中';
   const mana=`<div class="mana">${icon('bolt')} <b>${b.pet.energy}<small> / 10</small></b><div>${total}</div>${limit?`<span>预留 ${limit}</span>`:''}</div>`;
   const resume=ui.paused?'继续':'暂停';
-  const actions=`<div class="play-controls">${btn('speed',`${ui.speed}×`,'speed','aria-label="切换倍速"')}
+  const actions=`<div class="play-controls">${ui.paused?btn('single','下一步','small-btn'):''}${btn('speed',`${ui.speed}×`,'speed','aria-label="切换倍速"')}
      ${btn('pause',icon(ui.paused?'play':'pause')+resume,'primary',`aria-label="${resume}"`)}</div>`;
   const threat=`<div class="intent ${b.intent.threat?'danger':''}">${icon('sword')} ${esc(b.intent.name)}
     <b>${b.stun?'眩晕':'−'+b.incoming+(b.intent.hits>1?' × '+b.intent.hits:'')}</b></div>`;
@@ -121,7 +121,7 @@ export function logView(b,seq=0){
   const proof=chosen?`<div class="proof"><h3>#${chosen.seq}　${describe(chosen)}</h3>
      <p>${esc(chosen.text)}　${chosen.target==='pet'?'我方':chosen.target==='foe'?'对手':'战场'} · 规则 v${chosen.version}</p>
      ${chosen.cause?btn('event','追溯前因 · #'+chosen.cause,'quiet',`data-seq="${chosen.cause}"`):''}</div>`:'';
-  return modalTitle('战斗记录',`第 ${b.turn} 回合 · ${b.events.length} 条记录`)+`<div class="modal-body">${proof}
+  return modalTitle('战斗记录',`第 ${b.turn} 回合 · ${b.events.length} 条记录`)+`<div class="modal-body">${proof}<div class="row">${btn('replay',icon('play')+'回放过程','small-btn','aria-label="回放过程"')}<small>只读回放，不会重算。</small></div>
    <div class="loglist">${[...b.events].reverse().map(e=>btn('event',
      `<i>#${e.seq}</i><span>${describe(e)}<small>${esc(e.text)}</small></span><b>${e.turn} 回合</b>`,
      e.seq===seq?'selected':'',`data-seq="${e.seq}"`)).join('')}</div></div>`;

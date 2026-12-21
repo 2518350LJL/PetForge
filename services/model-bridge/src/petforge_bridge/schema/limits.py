@@ -58,8 +58,8 @@ def conflicts(rule):
         if amount >= rule.energy:
             raise ValueError("能量回流必须设置限次，避免自我供能")
     for cost in rule.constraints:
-        if cost.kind == "when" and cost.condition == "asleep" and "sleep" in kinds:
-            raise ValueError("不能以睡着为前提再次入睡")
+        if cost.kind == "when" and cost.condition == "asleep" and "wake" not in kinds:
+            raise ValueError("睡眠中无法主动出牌，请为这招加入唤醒效果或更换条件")
 
 
 def verify(rule):

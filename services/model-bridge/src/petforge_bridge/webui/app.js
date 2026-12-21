@@ -1,7 +1,7 @@
 import {mark,showScene} from './scene.js';
 import {btn,esc,icon,pack} from './common.js';
 import {board,controls,logView,visibleCards} from './battle.js';
-import {camp,campAction,collection} from './workshop.js';
+import {camp,campAction,collection,restoreControls,trackInput,updateCamp} from './workshop.js';
 
 const root=document.querySelector('#game'), dialog=document.querySelector('#dialog');
 let state,nonce,timer,noticeTimer,busy=false,epoch=0,voice;
@@ -11,6 +11,12 @@ const ui={
 };
 function notice(text) {
   const target=document.getElementById('toast');
+  if(dialog.open){
+    const message=dialog.querySelector('.inline-error')||document.createElement('div');
+    message.className='inline-error';message.textContent=text;
+    dialog.querySelector('.modal-head')?.after(message);
+    return;
+  }
   target.textContent=text;target.hidden=false;
   clearTimeout(noticeTimer);
   noticeTimer=setTimeout(()=>{target.hidden=true;},3400);
@@ -31,7 +37,7 @@ function home(){
     <h1 aria-label="PetForge 铸梦奇谭"><canvas id="logo" width="156" height="38"></canvas>
     <span class="subtitle">${icon('star')} 铸梦奇谭 ${icon('star')}</span></h1>
     <p>起个招名，教会瞌睡猫。<br>去试试这招能打到第几关。</p>
-    <div class="main-choices">
+    ${restoreControls(state)}<div class="main-choices">
       ${btn('start',icon('play')+'开始冒险','primary hero-btn','aria-label="开始冒险"')}
       ${btn('library',icon('book')+'我的图鉴','ghost hero-btn')}
     </div>
@@ -69,6 +75,7 @@ function render() {
   if(logo)mark(logo);
   showScene(root.querySelector('canvas[data-kind]'),state,ui.hits,ui.paused,ui.speed);
   ui.hits=[];
+  updateCamp(state,ui);
 }
 
 function resetPick(){
@@ -101,12 +108,18 @@ async function reload(){
 }
 async function send(op,data={},key){
   if(busy)return false;
-  busy=true;
+  busy=true;root.inert=true;if(dialog.open)dialog.inert=true;
   clearTimeout(timer);resetPick();
   try{
     const before=state;
     const next=await rpc(op,data,key);
     state=next;
+    if(op==='collect'||op==='restart'||op==='start'){
+      document.getElementById('toast').hidden=true;
+      Object.assign(ui,{tab:'forge',source:'template',form:{},process:'evolve',output:null,
+        lessonPreview:null,review:null,historyIndex:0,materials:[]});
+      window.scrollTo(0,0);
+    }
     if(op==='start'){ui.paused=false;ui.warning='';chime(720,.33);}
     if(op==='act'){
       ui.hits=next.battle.events.slice(before.battle.events.length);
@@ -114,14 +127,14 @@ async function send(op,data={},key){
       else chime(next.battle.actor==='pet'?105:255,.18,'square',.025);
     }
     render();
-    return true;
+    return state;
   }catch(error){
     ui.paused=true;
     notice(error.message);
     try{await reload();}catch{notice('和本机服务断开了，请检查启动窗口');}
     return false;
   }finally{
-    busy=false;schedule();
+    busy=false;root.inert=false;dialog.inert=false;schedule();
   }
 }
 function modal(html,large=false){
@@ -159,7 +172,14 @@ async function activate(button){
   if(button.dataset.card)return selectCard(button.dataset.card);
   switch(action){
     case 'reload':return location.reload();
-    case 'start':case 'recover':case 'collect':return send(action);
+    case 'start':{
+      if(state.run.phase==='ready'&&state.hero.signatures.length){
+        return send('start',{carry:[...document.querySelectorAll('[data-bond]:checked')].map(x=>x.dataset.bond)});
+      }
+      return send('start');
+    }
+    case 'single':return send('act',{uid:'auto'});
+    case 'recover':case 'collect':case 'restart':return send(action);
     case 'pause':resetPick();ui.paused=!ui.paused;break;
     case 'speed':ui.speed=ui.speed===1?2:ui.speed===2?4:1;break;
     case 'sound':
@@ -174,7 +194,13 @@ async function activate(button){
     case 'cancel-preview':resetPick();break;
     case 'density':ui.dense=!ui.dense;break;
     case 'control':return modal(controls(b,ui));
-    case 'log':case 'event':return modal(logView(b,Number(button.dataset.seq)));
+    case 'log':ui.review=null;return modal(logView(b));
+    case 'event':return modal(logView(dialog.open&&ui.review?ui.review:b,Number(button.dataset.seq)));
+    case 'recap':{
+      const {report}=await rpc('report',{index:Number(button.dataset.index)});
+      ui.review=report;
+      return modal(logView(report));
+    }
     case 'save-control':{
       const checked=attr=>[...dialog.querySelectorAll(`[data-${attr}]:checked`)].map(el=>el.dataset[attr]);
       const ok=await send('control',{mode:document.querySelector('#mode').value,
@@ -192,8 +218,10 @@ async function activate(button){
   render();schedule();
 }
 
-dialog.addEventListener('close',schedule);
+dialog.addEventListener('close',()=>{ui.review=null;clearInterval(ui.playback);schedule();});
 dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientX<dialog.getBoundingClientRect().x)close();});
+document.addEventListener('change',event=>trackInput(event.target,state,ui,render));
+document.addEventListener('input',event=>trackInput(event.target,state,ui,render,true));
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
   if(button&&!button.disabled)activate(button).catch(err=>notice(err.message));
@@ -212,6 +240,17 @@ document.addEventListener('visibilitychange',()=>{
     ui.paused=true;clearTimeout(timer);render();
   }
 });
+setInterval(async()=>{
+  if(busy||!state?.run?.wish||state.run.draft||document.hidden)return;
+  try{
+    const r=await fetch('/api/state');const updated=await r.json();
+    if(!busy&&updated.revision>state.revision){
+      state=updated;render();
+      if(updated.run.draft)notice('候选已经出炉，回到铸造台查看');
+      else notice(updated.history.at(-1)?.status||'请求已经结束');
+    }
+  }catch{ /* 自动恢复轮询，不对模型发起重试。 */ }
+},1800);
 reload().catch(()=>{
   root.innerHTML='<div class="load-error">服务连接失败，请确认本机游戏已启动。<button>重新连接</button></div>';
   root.querySelector('button').onclick=()=>location.reload();

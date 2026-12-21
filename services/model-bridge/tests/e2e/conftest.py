@@ -27,8 +27,13 @@ def browser():
 
 
 @pytest.fixture
-def web_game(isolated_data):
-    return Game()
+def web_game(isolated_data, request):
+    game = Game()
+    if hasattr(request, "param"):
+        from petforge_bridge.schema.profile import Run
+
+        game.apply(lambda p: p.model_copy(update={"run": Run(uid="rehearsal", seed=request.param)}))
+    return game
 
 
 @pytest.fixture

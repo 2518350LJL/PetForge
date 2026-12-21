@@ -75,9 +75,16 @@ def encounter(run: Run, lesson=None):
     pattern = tuple(Move.model_validate(m) for m in enemy["moves"])
     first = "pet" if pet.speed >= foe.speed else "foe"
     cards = (*starter(), *(c for c in run.cards if c.rule.scope == "battle"))
+    owned = {c.uid for c in cards}
+    control = run.control.model_copy(
+        update={
+            "locked": tuple(key for key in run.control.locked if key in owned),
+            "allowed": tuple(key for key in run.control.allowed if key in owned),
+        }
+    )
     b = equip(
         cards,
-        control=run.control,
+        control=control,
         lesson=lesson,
         pinned=run.pinned,
         seed=run.seed + run.cleared,

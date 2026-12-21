@@ -58,13 +58,62 @@ class Configure(Record):
     limit: int = Field(ge=1, le=50, strict=True)
 
 
+class Embark(Record):
+    carry: tuple[Key, ...] | None = Field(default=None, max_length=3)
+
+
+class OptionalSkill(Record):
+    uid: Key | None
+
+
+class Process(Record):
+    mode: Literal["evolve", "focus", "regular", "chaos"]
+    materials: tuple[Key, ...] = Field(min_length=1, max_length=2)
+
+
+class Commit(Token):
+    choice: int = Field(ge=0, le=2, strict=True)
+    accept: StrictBool = False
+
+
+class OrderInput(Record):
+    uid: Key
+    when: Key
+
+
+class Lesson(Record):
+    name: Title
+    phrase: str = Field(default="", max_length=160)
+    orders: tuple[OrderInput, ...] = Field(default=(), max_length=5)
+    fallback: Literal["basic", "wait", "auto"] = "auto"
+
+
+class Report(Record):
+    index: int = Field(strict=True, ge=0, le=3)
+
+
 ACTIONS = {
+    "restart": Empty,
+    "plan": Process,
+    "commit": Commit,
+    "discard": Token,
+    "undo": Skill,
+    "release": Skill,
+    "copy": Skill,
+    "pin": OptionalSkill,
+    "bind": Skill,
+    "take": Skill,
+    "teach": Lesson,
+    "test_lesson": Lesson,
+    "select_lesson": OptionalSkill,
+    "favorite": Skill,
+    "report": Report,
     "forge": Creation,
     "negotiate": Negotiate,
     "reroll": Token,
     "configure": Configure,
     "offline": Empty,
-    "start": Empty,
+    "start": Embark,
     "collect": Empty,
     "recover": Empty,
     "template": Template,
