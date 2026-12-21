@@ -71,6 +71,8 @@ def page(browser, site):
     )
     page.set_default_timeout(4000)
     page.goto(site, wait_until="networkidle")
+    if page.locator("#opening").is_visible():
+        page.keyboard.press("Escape")
     yield page
     page.context.close()
     assert not errors, errors

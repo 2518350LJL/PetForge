@@ -1,3 +1,4 @@
+import {playOpening} from './opening.js';
 import {mark,showScene} from './scene.js';
 import {btn,esc,icon,pack} from './common.js';
 import {board,controls,logView,visibleCards} from './battle.js';
@@ -251,7 +252,15 @@ setInterval(async()=>{
     }
   }catch{ /* 自动恢复轮询，不对模型发起重试。 */ }
 },1800);
-reload().catch(()=>{
+playOpening().then(reload).catch(()=>{
   root.innerHTML='<div class="load-error">服务连接失败，请确认本机游戏已启动。<button>重新连接</button></div>';
   root.querySelector('button').onclick=()=>location.reload();
+}).finally(()=>{
+  document.body.classList.remove('opening');
+  document.querySelector('meta[name="theme-color"]').content='#111224';
+  root.hidden=false;
+  root.classList.add('entering');
+  root.addEventListener('animationend',event=>{
+    if(event.target===root)root.classList.remove('entering');
+  },{once:true});
 });

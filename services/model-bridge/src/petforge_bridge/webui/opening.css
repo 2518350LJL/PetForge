@@ -1,0 +1,72 @@
+body.opening, body.opening #opening {
+  background: #000;
+  color: #f6f1e8;
+}
+body.opening { overflow: hidden; }
+#game[hidden] { display: none; }
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.epigraph {
+  position: absolute;
+  inset: 0;
+  font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+.epigraph blockquote, .epigraph cite {
+  position: absolute;
+  margin: 0;
+  opacity: 0;
+  font-weight: 400;
+  font-style: normal;
+}
+.epigraph blockquote {
+  top: 46%;
+  left: 50%;
+  width: 94%;
+  transform: translate(-50%, -50%);
+  font-size: clamp(17px, min(3vw, 5svh), 38px);
+  letter-spacing: .12em;
+  line-height: 1.98;
+  text-align: center;
+  text-wrap: balance;
+}
+.epigraph span { display: block; }
+.epigraph cite {
+  right: max(6vw, env(safe-area-inset-right, 0px) + 20px);
+  bottom: max(9vh, env(safe-area-inset-bottom, 0px) + 24px);
+  text-align: right;
+  font-size: clamp(16px, 1.5vw, 23px);
+  line-height: 1.8;
+  letter-spacing: .11em;
+  color: #dfd9ce;
+}
+.epigraph cite span {
+  font-size: .76em;
+  color: #b6b3ae;
+  letter-spacing: .08em;
+}
+#opening[data-playing] blockquote { animation: words-in 950ms 350ms ease-out forwards; }
+#opening[data-playing] cite { animation: words-in 850ms 1850ms ease-out forwards; }
+#opening[data-playing] .epigraph { animation: words-out 1200ms 5500ms ease-in-out forwards; }
+#game.entering { animation: words-in 460ms ease-out both; }
+@keyframes words-in { from{opacity:0} to{opacity:1} }
+@keyframes words-out { from{opacity:1} to{opacity:0} }
+@media (max-width: 680px) {
+  .epigraph blockquote { font-size: clamp(16px,5.1vw,27px); letter-spacing: .065em; }
+  .epigraph cite { bottom: max(10svh, 32px); }
+}
+@media (max-height: 415px) {
+  .epigraph blockquote { top: 38%; font-size: 5.3svh; line-height: 1.65; }
+  .epigraph cite { bottom: 6svh; line-height: 1.55; font-size: 4svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #opening[data-playing] .epigraph, #opening[data-playing] blockquote,
+  #opening[data-playing] cite, #game.entering { animation: none; opacity: 1; }
+}

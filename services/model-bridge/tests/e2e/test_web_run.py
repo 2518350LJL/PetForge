@@ -237,8 +237,16 @@ def test_early_defeat_keeps_recipe_and_old_lesson(page, web_game):
     assert copied.uid != uid and copied.rule == p.library[0].card.rule
     click(page, "下一战")
     click(page, "暂停")
+    # 重开换种，第二战可能由速度更高的敌人先手。
+    if web_game.read().run.battle.actor == "foe":
+        click(page, "下一步")
+        assert not web_game.read().run.battle.used
+    ready = web_game.read().run.battle
+    assert ready.turn == 1 and ready.actor == "pet"
     click(page, "下一步")
-    assert any(e.kind == "cast" and e.uid == copied.uid for e in web_game.read().run.battle.events)
+    acted = web_game.read().run.battle
+    assert any(e.kind == "teach" and e.uid == p.active_lesson for e in acted.events)
+    assert any(e.kind == "cast" and e.uid == copied.uid for e in acted.events)
     evidence(page, "12-reuse", web_game)
 
 

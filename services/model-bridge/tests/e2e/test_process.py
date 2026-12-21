@@ -74,6 +74,8 @@ def test_server_to_stdio_and_two_real_restarts(browser, isolated_data):
     with real_server() as url:
         page = browser.new_page()
         page.goto(url, wait_until="networkidle")
+        if page.locator("#opening").is_visible():
+            page.keyboard.press("Escape")
         page.get_by_role("button", name="外接助手").click()
         page.locator("#forge-name").fill("原路退回")
         page.locator("#intent").fill("下次实伤反弹一半")
@@ -93,6 +95,8 @@ def test_server_to_stdio_and_two_real_restarts(browser, isolated_data):
     with real_server() as url:
         page = browser.new_page()
         page.goto(url, wait_until="networkidle")
+        if page.locator("#opening").is_visible():
+            page.keyboard.press("Escape")
         expect(page.locator("#proposal")).to_contain_text("原路退回")
         assert game.read() == before
         page.get_by_role("button", name="确认铸造").click()
@@ -104,6 +108,8 @@ def test_server_to_stdio_and_two_real_restarts(browser, isolated_data):
     with real_server() as url:
         page = browser.new_page()
         page.goto(url, wait_until="networkidle")
+        if page.locator("#opening").is_visible():
+            page.keyboard.press("Escape")
         assert game.read() == p
         expect(page.locator(".pack-item")).to_contain_text("原路退回")
         page.get_by_role("button", name="教导", exact=True).click()

@@ -31,7 +31,19 @@ def test_asleep_requires_a_wake_action_before_payment():
     assert cast(equip(p.run.cards, asleep=1), uid).foe.hp < 60
 
 
-def test_recreated_copy_obeys_a_lesson_taught_to_an_earlier_copy():
+def first_pet_action(camp, seed):
+    game = begin(camp)
+    b = game.run.battle
+    assert b.first == ("foe" if seed == 1 else "pet")
+    if b.actor == "foe":
+        game = step(game)
+        assert not any(e.kind == "cast" for e in game.run.battle.events)
+    assert game.run.battle.actor == "pet" and game.run.battle.turn == 1
+    return step(game).run.battle
+
+
+@pytest.mark.parametrize("seed", [22, 1])
+def test_recreated_copy_obeys_a_lesson_taught_to_an_earlier_copy(seed):
     p = pair()
     uid = ids(p)[0]
     p = reproduce(release(p, uid), uid)
@@ -40,16 +52,16 @@ def test_recreated_copy_obeys_a_lesson_taught_to_an_earlier_copy():
     p = begin(p)
     while not p.run.battle.winner:
         p = step(p, "wait" if p.run.battle.actor == "pet" else "auto")
-    p = begin(restart(collect(p), seed=22))
+    p = begin(restart(collect(p), seed=seed))
     while not p.run.battle.winner:
         p = step(p)
     p = collect(p)
     same_name = forge(p, name="纸盾", token="t", source="template", index=0)
     p = confirm(same_name, "t")
-    b = step(begin(p)).run.battle
+    b = first_pet_action(p, seed)
     assert any("缺少" in e.text for e in b.events)
     again = reproduce(p, uid)
-    b = step(begin(again)).run.battle
+    b = first_pet_action(again, seed)
     assert any(e.kind == "teach" for e in b.events)
     assert b.used == {again.run.pinned: 1}
 

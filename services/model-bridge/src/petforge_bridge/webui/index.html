@@ -3,18 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#111224">
+<meta name="theme-color" content="#000000">
 <title>PetForge · 铸梦奇谭</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/art/base.css">
 <link rel="stylesheet" href="/art/arena.css">
 <link rel="stylesheet" href="/art/workshop.css">
+<link rel="stylesheet" href="/art/opening.css">
 <script type="module" src="/art/app.js"></script>
 </head>
-<body>
-<main id="game" aria-busy="true"><div class="loading">正在点亮梦境…</div></main>
+<body class="opening">
+<section id="opening" aria-label="开屏题辞，点击或按空格、回车、Esc 跳过">
+  <div class="epigraph" lang="zh-CN">
+    <blockquote>
+      <span>想象使未知之物显形，</span>
+      <span>诗人的笔便给缥缈的虚无</span>
+      <span>一个居所，一个名字。</span>
+    </blockquote>
+    <cite>—— 威廉·莎士比亚<span>《仲夏夜之梦》第五幕第一场 · 节译</span></cite>
+  </div>
+</section>
+<main id="game" aria-busy="true" hidden></main>
 <dialog id="dialog" aria-label="游戏详情"></dialog>
 <div id="toast" role="status" hidden></div>
-<noscript>请使用启用 JavaScript 的本机浏览器。</noscript>
+<noscript><style>#opening {display:none}</style>请使用启用 JavaScript 的本机浏览器。</noscript>
 </body>
 </html>
