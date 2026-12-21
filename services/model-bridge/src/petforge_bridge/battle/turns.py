@@ -105,7 +105,18 @@ def _pet(b, command):
 
 def _foe(b):
     if b.burn_ticks:
-        b = change(b, "foe", "hp", -b.burn, "burn_hit", "灼烧")
+        source = next((e for e in reversed(b.events) if e.kind == "burn"), None)
+        b = change(
+            b,
+            "foe",
+            "hp",
+            -b.burn,
+            "burn_hit",
+            source.source if source else "灼烧",
+            source.uid if source else "",
+            cause=source.seq if source else None,
+            text="持续灼烧",
+        )
         b = b.model_copy(update={"burn_ticks": b.burn_ticks - 1})
         if not b.foe.hp:
             return b
@@ -174,6 +185,9 @@ def advance(b: Battle, command="auto", *, paused=False, speed=1) -> Battle:
     next_actor = "pet" if b.actor == "foe" else "foe"
     if not updated.pet.hp or not updated.foe.hp:
         return _finish(updated)
+    # 对手先手时，己方指挥窗口要预告下一个独立动作。
+    if next_actor == "pet" and b.first == "foe" and b.pattern:
+        updated = updated.model_copy(update={"intent": b.pattern[b.turn % len(b.pattern)]})
     if next_actor == b.first:
         if b.turn >= WORLD["roundLimit"]:
             return _finish(updated)

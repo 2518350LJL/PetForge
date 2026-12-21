@@ -12,6 +12,7 @@
     "element": "水"
   },
   "hand": 3,
+  "selfWakePerEnergy": 3,
   "energyCap": 10,
   "regen": 2,
   "roundLimit": 32,
@@ -127,7 +128,7 @@
       "hp": 47,
       "attack": 9,
       "defense": 2,
-      "speed": 9,
+      "speed": 12,
       "moves": [
         {
           "name": "点喙",
@@ -184,7 +185,7 @@
       "key": "lord",
       "name": "金甲将军",
       "element": "金",
-      "hp": 85,
+      "hp": 101,
       "attack": 11,
       "defense": 3,
       "speed": 8,
@@ -219,7 +220,7 @@
       "key": "fox",
       "name": "赤焰九尾",
       "element": "火",
-      "hp": 94,
+      "hp": 98,
       "attack": 13,
       "defense": 1,
       "speed": 10,

@@ -30,7 +30,7 @@ function confirmBox(title,text,action,label,extra=''){
 function mcp(){
   return modalTitle('连接外接助手')+`<div class="modal-body">
     <p>在支持 MCP 的宿主中配置本机 stdio 服务。工作目录选 PetForge 根目录，使用以下相对命令和参数。</p>
-    <code>.venv\Scripts\python.exe -I -B -m petforge_bridge.mcp_server</code>
+    <code>.venv/Scripts/python.exe -I -B -m petforge_bridge.mcp_server</code>
     <p>在这里选择「发给助手」，再请助手读取 current_wish 并通过 offer_skill 交回一份候选。请勿把密钥填在愿望里。</p>
     <small>只共享你这次的愿望与解锁范围。宿主管理推理费用，铸造仍由你确认。</small>
     ${btn('close','知道了','primary')}</div>`;
@@ -53,6 +53,11 @@ export async function campAction(ctx){
     }
     case 'new':return swap({tab:'forge'});
     case 'source':return swap({source:id});
+    case 'idea':{
+      const form=getForm(),name=form.name.trim()||'起床气';
+      return send('forge',{source:'manual',name,intent:'醒来时反弹睡眠期间实伤的两倍，无伤时回血',
+        manual:{name,energy:3,element:form.element||'水',effects:[{kind:'dream',percent:200}]}});
+    }
     case 'take-loot':return send('take',{uid:button.dataset.loot});
     case 'depart':{
       if(r.wish||s.job)return notice('请先完成或取消当前铸造');

@@ -2,6 +2,7 @@
 
 from typing import Literal
 
+from petforge_bridge.content import WORLD
 from petforge_bridge.schema.limits import conflicts, score, strength
 from petforge_bridge.schema.models import (
     BoostEffect,
@@ -68,6 +69,30 @@ def _reduce(rule: Rule):
     return rule.model_copy(update={"effects": effects})
 
 
+def _self_trigger(rule, concession):
+    # 这类组合第一次出牌就能启动永久被动。限制出牌次数不能限制后续每次醒来的收益。
+    kinds = {e.kind for e in rule.effects}
+    if not {"sleep", "wake_hit"} <= kinds:
+        return rule, ()
+    strike = next(e for e in rule.effects if e.kind == "wake_hit")
+
+    def allowance(r):
+        blood = sum(c.percent for c in r.constraints if c.kind == "blood")
+        return r.energy * WORLD["selfWakePerEnergy"] + blood // 10
+
+    if strike.amount <= allowance(rule):
+        return rule, ()
+    if concession in ("energy", "blood"):
+        rule = _cost(rule, concession)
+    cap = allowance(rule)
+    value = min(cap, strike.amount)
+    tuned = tuple(
+        e.model_copy(update={"amount": value}) if e.kind == "wake_hit" else e for e in rule.effects
+    )
+    note = f"一招能入睡并反复触发苏醒伤害。按能量和生命代价，本次每次苏醒打 {value} 点。"
+    return rule.model_copy(update={"effects": tuned}), (note,)
+
+
 def assess(proposal: Proposal, concession: Concession = "limit") -> Quote:
     if concession not in ("limit", "blood", "energy"):
         raise ValueError("请选择限次、生命或能量")
@@ -87,6 +112,8 @@ def assess(proposal: Proposal, concession: Concession = "limit") -> Quote:
         constraints=effects[n:],
     )
     conflicts(rule)
+    rule, adjustments = _self_trigger(rule, concession)
+    notes += adjustments
     power, budget = score(rule)
     if power > budget and rule.scope == "battle":
         rule = _cost(rule, concession)

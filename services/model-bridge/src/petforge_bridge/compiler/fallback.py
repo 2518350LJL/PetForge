@@ -12,6 +12,10 @@ _RECIPES = (
     ("装死", "水", 2, [{"kind": "dodge", "turns": 1}]),
     ("惊醒", "火", 2, [{"kind": "wake_hit", "amount": 11}]),
     ("星落", "火", 3, [{"kind": "hit", "amount": 40}]),
+    ("午后小憩", "木", 1, [{"kind": "sleep", "turns": 1}, {"kind": "guard", "amount": 5}]),
+    ("睡眼惺忪", "水", 1, [{"kind": "wake"}, {"kind": "heal", "amount": 3}]),
+    ("回春草", "木", 2, [{"kind": "heal", "amount": 9}]),
+    ("躺平蓄势", "金", 2, [{"kind": "attack", "amount": 3}]),
 )
 
 

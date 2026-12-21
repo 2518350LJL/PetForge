@@ -117,9 +117,12 @@ def policy(b, style):
         return next((c.uid for c in legal if any(e.kind == kind for e in c.rule.effects)), None)
 
     if style == "guard":
+        # 回盾遗物并不提供破盾反击。薄盾也应留给敌人打破，避免一直补成厚盾。
+        if "break_back" not in kinds and find("break_back"):
+            return find("break_back")
         if "echo_guard" not in kinds and find("echo_guard"):
             return find("echo_guard")
-        if b.pet.guard >= 3 and "break_back" in kinds:
+        if b.pet.guard > 0 and "break_back" in kinds:
             return "wait"
         return find("guard") or "wait"
     if style == "alarm":
@@ -170,6 +173,20 @@ def campaign(seed, style, *, until=4, verify=False):
         p = begin(construct(p, style))
 
 
+def causal_depth(events):
+    # 每条记录引用的是同一战内的本次或前序行动，不能用单步事件总数代替因果链长度。
+    def depth(event):
+        length = 1
+        while event.cause:
+            if not 1 <= event.cause < event.seq:
+                raise AssertionError("战报因果顺序错误")
+            event = events[event.cause - 1]
+            length += 1
+        return length
+
+    return max(map(depth, events), default=0)
+
+
 def stats(b):
     events = b.events
     costs = [e for e in events if e.kind == "cast"]
@@ -188,6 +205,8 @@ def stats(b):
         "foe_hp": b.foe.hp,
         "energy": sum(e.amount for e in costs),
         "peak_events": maximum,
+        "causal_depth": causal_depth(events),
+        "actions": b.step,
         "combo": combos[0].kind if combos else "",
         "damage": damage,
         "two_rules": len({e.uid for e in events if e.kind == "armed"}) >= 2,
@@ -268,9 +287,7 @@ def stress(seed):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--kind", choices=["demo", "regression", "balance", "stress"], default="regression"
-    )
+    parser.add_argument("--kind", choices=["regression", "balance", "stress"], default="regression")
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--style", choices=tuple(PRIORITY))

@@ -1,5 +1,5 @@
 import {btn,esc,icon,element,modalTitle,kinds,ruleText,sources,sign} from './common.js';
-import {describe} from './battle.js';
+import {describe,eventText} from './battle.js';
 import {teaching} from './lessons.js';
 
 export function badges(s,keys) {
@@ -14,7 +14,7 @@ export function trace(s,k) {
   const events=s.hero.discoveries[k],fav=s.hero.favorites.includes(k);
   return modalTitle(s.badges[k].name,s.badges[k].description)+`<div class="modal-body">
   ${events.map(e=>`<div class="quote-box"><b>第 ${e.turn} 回合 · #${e.seq}</b><span>${describe(e)}</span>
-   <small>${esc(e.text)}</small></div>`).join('')}
+   <small>${eventText(e)}</small></div>`).join('')}
    ${btn('favorite',fav?'已收藏':'收藏奇效','primary',`data-id="${k}" ${fav?'disabled':''}`)}
    ${btn('library','返回图鉴','quiet')}</div>`;
 }
@@ -92,7 +92,7 @@ export function playback(b,ui){
     if(n>=b.events.length){clearInterval(ui.playback);return;}
     const e=b.events[n++];
     panel.innerHTML=`<small>回合 ${e.turn}　${n} / ${b.events.length}</small>
-    <h2>${describe(e)}</h2><p>${esc(e.text)}</p>
+    <h2>${describe(e)}</h2><p>${eventText(e)}</p>
     <div class="meter"><i style="width:${n/b.events.length*100}%"></i></div>`;
   }
   ui.playback=setInterval(update,610);

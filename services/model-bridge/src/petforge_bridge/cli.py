@@ -8,7 +8,7 @@ from time import perf_counter
 
 from petforge_bridge.battle.run import TUTORIAL, begin, collect, foe_info, step
 from petforge_bridge.compiler.api import confirm
-from petforge_bridge.compiler.fallback import choose
+from petforge_bridge.compiler.fallback import choose, templates
 from petforge_bridge.service import Game
 from petforge_bridge.storage.json_store import ROOT, JsonStore
 
@@ -94,7 +94,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=22)
     parser.add_argument("--name", default="借你一爪")
-    parser.add_argument("--recipe", type=int, default=7, choices=range(8))
+    parser.add_argument("--recipe", type=int, default=7, choices=range(len(templates())))
     parser.add_argument("--element", choices=tuple("金木水火土"), default="水")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()

@@ -57,3 +57,22 @@ def test_twenty_distinct_power_samples(amount):
     assert result.power <= result.budget
     if amount > 16:
         assert result.notes
+
+
+def test_self_starting_repeat_effect_must_pay_its_own_price():
+    from petforge_bridge.compiler.balance import assess
+
+    raw = propose({"kind": "wake_hit", "amount": 12}, {"kind": "sleep", "turns": 1}, energy=3)
+    normal = assess(raw)
+    assert normal.rule.effects[0].amount == 9 and any("苏醒" in n for n in normal.notes)
+    costly = assess(raw, "energy")
+    sacrifice = assess(raw, "blood")
+    assert costly.rule.energy > 3 and costly.rule.effects[0].amount == 12
+    assert sacrifice.rule.effects[0].amount == 12
+    assert any(c.kind == "blood" for c in sacrifice.rule.constraints)
+    assert (
+        assess(propose({"kind": "wake_hit", "amount": 12}, energy=3)).rule.effects[0].amount == 12
+    )
+    # 同一机制反过来拼装也按同样的规则报价。
+    reverse = propose({"kind": "sleep", "turns": 1}, {"kind": "wake_hit", "amount": 12}, energy=3)
+    assert assess(reverse).rule.effects[1].amount == 9

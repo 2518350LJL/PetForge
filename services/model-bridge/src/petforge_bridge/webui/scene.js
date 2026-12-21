@@ -93,6 +93,7 @@ function frame(now) {
   const c=canvas.getContext('2d');
   c.imageSmoothingEnabled=false;
   c.drawImage(world.surface,0,0);
+  if(stage.freezeAt!==null)now=Math.min(now,stage.freezeAt);
   const t=reduceMotion.matches?0:now/1000;
   const {r,oval,star}=brush(c);
   if(hero){
@@ -127,7 +128,10 @@ export function showScene(canvas,state,events=[],paused=false,speed=1){
       move:seen(['move'])};
   }
   const theme=hero?0:b?.pet.hp<=b?.pet.max_hp*.3?2:[0,1,0,2][state.run.cleared]||0;
-  stage={canvas,hero,b,id:state.enemy,theme,motion:lastMotion,paused};
+  const freezeAt=paused&&!hero
+    ? (events.length ? lastMotion.start+lastMotion.ttl : stage?.freezeAt??performance.now())
+    : null;
+  stage={canvas,hero,b,id:state.enemy,theme,motion:lastMotion,freezeAt};
 }
 
 // 原创字标，以像素点阵构建多层描边和高光。

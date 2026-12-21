@@ -94,3 +94,9 @@ textarea{resize:vertical;line-height:1.6}
  .summary{display:flex;flex-wrap:wrap;justify-content:space-between}.finish-head{padding:8px;gap:8px}.finish-head h2{font-size:21px}
  .summary span{width:100%}.finish-head p{font-size:12px}
 }
+
+.idea{border:1px dashed #76668e;padding:9px 12px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.idea button{flex-shrink:0}
+.badge .medal{animation:spark-in .7s steps(7)}
+@keyframes spark-in{from{filter:brightness(2);transform:rotate(-90deg) scale(.2)}to{filter:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.badge .medal,.chain{animation:none}}

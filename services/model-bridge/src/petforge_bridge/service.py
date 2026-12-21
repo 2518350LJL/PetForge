@@ -36,18 +36,23 @@ class Game:
     def read(self) -> Profile:
         return decode(self.store.read())
 
-    def apply(
+    def apply(self, operation: Callable, *args, **kwargs) -> Profile:
+        return self.submit(operation, *args, **kwargs)[0]
+
+    def submit(
         self,
         operation: Callable,
         *args,
         receipt: str | None = None,
         expected: int | None = None,
         **kwargs,
-    ) -> Profile:
+    ) -> tuple[Profile, bool]:
+        fresh = False
         key = _RECEIPT.validate_python(receipt) if receipt is not None else None
         digest = fingerprint(operation, args, kwargs) if key else None
 
         def update(data: dict):
+            nonlocal fresh
             profile = decode(data)
             if key and key in profile.receipts:
                 if profile.receipts[key] != digest:
@@ -60,9 +65,11 @@ class Game:
                 return data
             receipts = {**result.receipts, key: digest} if key else result.receipts
             revision = profile.revision + 1
+            fresh = True
             output = result.model_copy(update={"revision": revision, "receipts": receipts})
             payload = output.model_dump(mode="json", warnings="error")
             decode(payload)
             return payload
 
-        return decode(self.store.update(update))
+        stored = self.store.update(update)
+        return decode(stored), fresh

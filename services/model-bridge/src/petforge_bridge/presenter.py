@@ -18,7 +18,7 @@ def preview(profile, uid):
         raise ValueError("请选择战场上已有的技能")
     after = advance(b, uid)
     return {
-        "cost": b.pet.energy - after.pet.energy,
+        "cost": next(e.amount for e in after.events[len(b.events) :] if e.kind == "cast"),
         "hp": after.pet.hp - b.pet.hp,
         "guard": after.pet.guard - b.pet.guard,
         "damage": b.foe.hp - after.foe.hp,

@@ -24,17 +24,29 @@ _TITLES = (
 )
 
 
-def sketch(text):
+def sketch(intent, name):
+    """离线只匹配明确标注的配方。补充说明优先，未识别时仍允许玩家亲自选配方。"""
     rules = (
-        ("护盾|结界|铁壁|盾|墙", 2),
+        ("刺猬|荆棘|破盾", 4),
         ("反弹|反伤|归还|退回|镜", 1),
-        ("睡|醒|闹钟", 6),
-        ("吸|偷|回血", 3),
-        ("刺猬|荆棘", 4),
+        ("护盾|结界|铁壁|盾|墙", 2),
+        ("醒来时|惊醒|闹钟|苏醒时", 6),
+        ("叫醒|唤醒|醒来|苏醒", 9),
+        ("睡|赖床|小憩", 8),
+        ("吸|偷血", 3),
+        ("奶|回血|治疗|恢复生命", 10),
         ("躲|落空|闪|装死", 5),
         ("秒|毁灭|必杀|终结|大招", 7),
+        ("加攻|攻击力|蓄势", 11),
     )
-    return next((value for names, value in rules if any(k in text for k in names.split("|"))), 0)
+    for line in (intent, name):
+        for patterns, index in rules:
+            for word in patterns.split("|"):
+                if word in line and not any(
+                    prefix + word in line for prefix in ("不要", "不想", "不", "别", "无需")
+                ):
+                    return index
+    return 0
 
 
 def infer_element(text, default):
@@ -55,7 +67,7 @@ def _local(wish, run, idx):
         index = (rng.randrange(len(pool)) + wish.generation) % len(pool)
         name = _TITLES[(rng.randrange(len(_TITLES)) + wish.generation) % len(_TITLES)]
     else:
-        index = sketch(wish.intent + " " + wish.name) if idx is None else idx
+        index = sketch(wish.intent, wish.name) if idx is None else idx
         name = wish.name
     if not 0 <= index < len(pool):
         raise ValueError("未知模板")
@@ -82,6 +94,10 @@ def forge(
     invited=False,
     index=None,
 ):
+    if index is not None and (source != "template" or invited):
+        raise ValueError("只有选择模板时才能指定配方")
+    if source != "manual" and manual is not None:
+        raise ValueError("此入口不接收手动效果")
     if source == "manual" and (manual is None or invited):
         raise ValueError("请先选择手动效果")
     payload = manual.model_dump(mode="json") if isinstance(manual, Proposal) else manual
@@ -149,14 +165,14 @@ def negotiate(p, token, *, cost, element=None):
     )
 
 
-def complete_cloud(game, cloud, token):
+def complete_cloud(game, cloud, token, ticket=None):
     p = game.read()
     wish = p.run.wish
     if not wish or wish.token != token or wish.source != "cloud" or p.run.draft:
         return
     try:
         model = cloud.summary()["model"]
-        raw = cloud.generate(wish, snapshot(p).opened)
+        raw = cloud.generate(wish, snapshot(p).opened, ticket=ticket)
         game.apply(offer, token, raw, model=model, origin="cloud")
     except (ValueError, ModelUnavailable) as error:
         reason = (

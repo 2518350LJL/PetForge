@@ -44,6 +44,7 @@ def test_recoverable_chaos_and_undo(page, web_game):
     expect(page.locator("#outcome")).to_contain_text("失败品")
     after = web_game.read()
     assert after.library[-1].failed
+    evidence(page, "13-failed", web_game)
     assert after.run.ore == before.run.ore - 2
     click(page, "使用时光沙漏")
     click(page, "消耗 1 个沙漏")
@@ -53,6 +54,7 @@ def test_recoverable_chaos_and_undo(page, web_game):
     assert restored.run.ore == after.run.ore and restored.library[-1].lost_in == restored.run.uid
     click(page, "图鉴")
     expect(page.locator("dialog")).to_contain_text("遗失配方")
+    evidence(page, "14-lost", web_game)
 
 
 @pytest.mark.parametrize("web_game", [22], indirect=True)
@@ -98,7 +100,7 @@ def evidence(page, name, web_game):
     if os.environ.get("PETFORGE_CAPTURE") == "1":
         path = Path(__file__).resolve().parents[4] / "logs" / "playtest"
         path.mkdir(parents=True, exist_ok=True)
-        page.wait_for_timeout(360)
+        page.wait_for_timeout(730 if name.endswith(("title", "restart")) else 360)
         page.screenshot(path=path / f"{name}.png", full_page=True)
         p = web_game.read()
         payload = {
@@ -238,3 +240,74 @@ def test_early_defeat_keeps_recipe_and_old_lesson(page, web_game):
     click(page, "下一步")
     assert any(e.kind == "cast" and e.uid == copied.uid for e in web_game.read().run.battle.events)
     evidence(page, "12-reuse", web_game)
+
+
+@pytest.mark.parametrize("web_game", [22], indirect=True)
+def test_evolve_trigger_trace_and_first_lock(page, web_game):
+    first_camp(page)
+    choose_relic(page, 0)
+    click(page, "手动拼装")
+    page.locator("#forge-name").fill("一觉到天亮")
+    click(page, "预存蓄梦")
+    expect(page.locator("#proposal")).to_contain_text("还差")
+    expect(page.get_by_role("button", name="确认铸造")).to_be_disabled()
+    evidence(page, "15-idea", web_game)
+    click(page, "放弃")
+    click(page, "灵感模板")
+    craft(page, "竹壳", 2)
+    click(page, "进化与融合")
+    click(page, "查看方案")
+    evidence(page, "16-evolve", web_game)
+    page.get_by_role("button", name="进化为此版本").nth(1).click()
+    expect(page.locator("#outcome")).to_contain_text("破盾")
+    click(page, "下一战")
+    click(page, "暂停")
+    for _ in range(4):
+        click(page, "下一步")
+    b = web_game.read().run.battle
+    assert any(e.kind == "break_back" for e in b.events)
+    expect(page.locator(".chain")).to_contain_text("破盾")
+    evidence(page, "17-chain", web_game)
+    page.locator(".chain").click()
+    expect(page.locator(".proof")).to_contain_text("破盾")
+    page.keyboard.press("Escape")
+    assert finish(page, web_game).winner == "pet"
+    click(page, "前往营地")
+    choose_relic(page)
+    assert "inventor" in web_game.read().achievements
+    click(page, "图鉴")
+    click(page, "创意与历史")
+    click(page, "重新铸造")
+    click(page, "生成预览")
+    click(page, "确认铸造")
+    current = web_game.read()
+    assert current.run.cards[-1].rule.effects[0].kind == "dream"
+    click(page, "下一战")
+    click(page, "暂停")
+    click(page, "下一步")
+    expect(page.locator(".live-rules")).to_contain_text("蓄梦")
+    evidence(page, "18-unlocked", web_game)
+
+
+@pytest.mark.parametrize("web_game", [2], indirect=True)
+def test_clock_with_failed_piece_survives_as_a_build(page, web_game):
+    first_camp(page)
+    page.locator("[data-loot=clock]").click()
+    expect(page.locator("[data-loot]")).to_have_count(0)
+    craft(page, "月牙爪", 0)
+    craft(page, "小被子", 2)
+    click(page, "进化与融合")
+    page.locator("#process").select_option("chaos")
+    click(page, "查看方案")
+    click(page, "接受风险并融合")
+    click(page, "下一战")
+    click(page, "暂停")
+    click(page, "下一步")
+    click(page, "下一步")
+    page.locator("[data-card=nap]").click()
+    click(page, "打出此牌")
+    current = web_game.read()
+    assert current.run.battle.events[-1].kind == "wake_guard"
+    assert current.run.battle.events[-1].uid == current.run.pinned
+    assert current.run.battle.pet.guard == 10
+    evidence(page, "19-clock", web_game)

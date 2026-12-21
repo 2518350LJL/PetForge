@@ -55,14 +55,14 @@ def perform(game, cmd):
         p = game.read()
         if p.revision != cmd.revision:
             raise ValueError("战场已经变化，请重选技能")
-        return {"preview": preview(p, d["uid"])}
+        return {"preview": preview(p, d["uid"])}, False
     if op == "test_lesson":
-        return {"lesson": prepare(game.read(), **d).model_dump(mode="json")}
+        return {"lesson": prepare(game.read(), **d).model_dump(mode="json")}, False
     if op == "report":
         r = game.read().run
         if d["index"] >= len(r.reports):
             raise ValueError("找不到这场战报")
-        return {"report": battle_view(r.reports[d["index"]])}
+        return {"report": battle_view(r.reports[d["index"]])}, False
     actions = {
         "start": (begin, (), d),
         "restart": (restart, (), {}),
@@ -95,7 +95,8 @@ def perform(game, cmd):
     if op not in actions:
         raise ValueError("未知操作")
     fn, args, kwargs = actions[op]
-    return present(game.apply(fn, *args, **kwargs, expected=cmd.revision, receipt=cmd.key))
+    profile, fresh = game.submit(fn, *args, **kwargs, expected=cmd.revision, receipt=cmd.key)
+    return present(profile), fresh
 
 
 async def read_body(request: Request):
@@ -116,7 +117,7 @@ def failure(message, status=400):
 
 def create_app(game=None, cloud=None):
     cloud = cloud or Cloud()
-    pending = set()
+    auth_receipts = set()
     game = game or Game()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     nonce = secrets.token_hex(24)
@@ -164,12 +165,15 @@ def create_app(game=None, cloud=None):
                 await run_in_threadpool(game.store.recover)
                 return await run_in_threadpool(state)
             if cmd.action in ("configure", "offline"):
-                if cmd.action == "configure":
-                    cloud.configure(**cmd.data)
-                else:
-                    cloud.off()
+                if cmd.key not in auth_receipts:
+                    if cmd.action == "configure":
+                        cloud.configure(**cmd.data)
+                    else:
+                        cloud.off()
+                    auth_receipts.add(cmd.key)
                 return await run_in_threadpool(state)
-            result = await run_in_threadpool(perform, game, cmd)
+            ticket = cloud.generation()
+            result, fresh = await run_in_threadpool(perform, game, cmd)
             if cmd.action in {"forge", "reroll"}:
                 wish = result["run"]["wish"]
                 # 重放回执和刷新页面不能触发第二笔调用。同一个 token 只安排一次。
@@ -178,10 +182,9 @@ def create_app(game=None, cloud=None):
                     and wish["source"] == "cloud"
                     and cmd.key == wish["token"]
                     and not result["run"]["draft"]
-                    and cmd.key not in pending
+                    and fresh
                 ):
-                    pending.add(cmd.key)
-                    background.add_task(complete_cloud, game, cloud, cmd.key)
+                    background.add_task(complete_cloud, game, cloud, cmd.key, ticket)
             return {**result, "cloud": cloud.summary()}
         except (ValidationError, TypeError, KeyError, AttributeError, json.JSONDecodeError):
             return failure("输入格式不匹配，请检查名称、效果和数值")

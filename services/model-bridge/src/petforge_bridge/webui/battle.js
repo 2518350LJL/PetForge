@@ -1,7 +1,8 @@
-import {btn,esc,icon,element,firstEffect,symbols,ruleText,options,modalTitle,sources} from './common.js';
+import {btn,esc,icon,element,firstEffect,symbols,ruleText,options,modalTitle,sources,kinds} from './common.js';
 
 const arenaNames=['星落林地','薄荷湖畔','月隐山门','落日神殿'];
-const events={damage:'受到伤害',hit:'技能伤害',cast:'出牌',guard:'获得护盾',absorb:'护盾吸收',
+const events={dream_heal:'安睡回复',sleep_guard:'入睡护盾',break:'护盾破裂',dodge:'闪避',
+  defense:'防御',speed:'速度',focus:'暴击提升',damage:'受到伤害',hit:'技能伤害',cast:'出牌',guard:'获得护盾',absorb:'护盾吸收',
   basic:'普攻',control:'指挥',move:'敌人行动',heal:'回复',armed:'规则生效',burn:'灼烧',burn_hit:'灼烧伤害',
   regen:'能量回复',guide:'新手提示',rest:'睡眠中',wait:'留手',sleep:'入睡',wake:'苏醒',reflect:'反伤',
   result:'胜负',evade:'躲避',cost:'支付生命',stopped:'无法行动',stun:'晕眩',dream_hit:'蓄梦反击',
@@ -9,9 +10,26 @@ const events={damage:'受到伤害',hit:'技能伤害',cast:'出牌',guard:'获�
   teach:'教导',skip:'留手',attribute:'属性加成',relic:'遗物',energy:'能量',attack:'攻击'};
 const bar=(n,max)=>Math.min(100,Math.round(n*100/max));
 const eventName=e=>events[e.kind]||'技能效果';
+export const eventText=e=>esc(kinds[e.text]||({crit:'暴击',health:'最大生命',start_guard:'初始护盾',attack:'攻击',defense:'防御'})[e.text]||e.text);
 export function describe(e) {
   const val=e.before!=null?`${e.before} → ${e.after}`:e.amount?String(e.amount):'';
   return `${esc(e.source)} · ${eventName(e)} ${val}`;
+}
+const chainKinds=['break_back','echo_guard','dream_hit','wake_hit','dream_heal','wake_guard','reflect'];
+function chain(b,ui){
+  if(ui.pick)return '';
+  const steps=b.events.filter(e=>e.step===b.step&&chainKinds.includes(e.kind)&&e.amount);
+  if(!steps.length)return '';
+  const current=steps.at(-1),labels=steps.slice(-2).map(e=>eventName(e)+' '+e.amount);
+  return btn('event',icon('star')+labels.join(' → '),'chain',`data-seq="${current.seq}"`);
+}
+function activeRules(b){
+  if(!b.active.length)return '';
+  return `<div class="live-rules">${b.active.map(p=>{
+    const e=b.events.findLast(row=>row.uid===p.uid&&row.kind==='armed'&&row.text===p.kind);
+    return btn('event',icon(symbols[p.kind])+esc(kinds[p.kind]),'active-tag',
+      `data-seq="${e?.seq||0}" title="${esc(p.name)} · 点开查看触发来源"`);
+  }).join('')}</div>`;
 }
 function identity(b,right){
   const unit=right?b.foe:b.pet;
@@ -70,7 +88,7 @@ export function board(s,ui){
   const total=Array.from({length:10},(_,i)=>`<i class="${i<b.pet.energy?'lit':''} ${i<limit?'kept':''}"></i>`).join('');
   const last=b.events.findLast(e=>!['regen','move','guide'].includes(e.kind));
   const eventInfo=last?describe(last):'轮到你了 · 点选一张牌查看效果';
-  const hit=ui.hits?.find(e=>e.kind==='damage'||e.kind==='hit'||e.kind==='basic'||e.kind==='reflect');
+  const hits=ui.hits.filter(e=>e.amount&&['damage','hit','basic','reflect','burn_hit','dream_hit','wake_hit','break_back'].includes(e.kind));
   const hint=b.actor==='foe'?'敌方行动中，下一手可干预':b.control.takeover?'接管中 · 由你决定下一手':
     ui.paused?'指挥中 · 选择技能查看预览':b.control.mode==='manual'?'普通攻击 · 技能交给你':'自动战斗中';
   const mana=`<div class="mana">${icon('bolt')} <b>${b.pet.energy}<small> / 10</small></b><div>${total}</div>${limit?`<span>预留 ${limit}</span>`:''}</div>`;
@@ -87,7 +105,9 @@ export function board(s,ui){
       <div class="place">${arenaNames[Math.min(r.cleared,3)]}</div>
       <div class="status left">${status(b,'pet')}</div>
       <div class="status right">${!over?threat:''}${status(b,'foe')}</div>
-      ${hit?.amount?btn('event','−'+hit.amount,`damage-pop ${hit.target}`,`data-seq="${hit.seq}"`):''}
+      ${hits.map((hit,i)=>btn('event','−'+hit.amount,`damage-pop ${hit.target}`,
+        `data-seq="${hit.seq}" style="--slot:${i%3};animation-delay:${i*.12/ui.speed}s"`)).join('')}
+      ${chain(b,ui)}${!ui.pick&&!over?activeRules(b):''}
       ${ui.pick?previewPanel(b,ui):''}
       ${over?`<div class="battle-result"><b>${won?'战斗胜利':'惜败'}</b>
       ${btn('collect',won&&r.cleared+1<r.length?'前往营地':'查看结算','primary')}</div>`:''}
@@ -119,10 +139,10 @@ export function controls(b,ui){
 export function logView(b,seq=0){
   const chosen=b.events.find(e=>e.seq===seq);
   const proof=chosen?`<div class="proof"><h3>#${chosen.seq}　${describe(chosen)}</h3>
-     <p>${esc(chosen.text)}　${chosen.target==='pet'?'我方':chosen.target==='foe'?'对手':'战场'} · 规则 v${chosen.version}</p>
+     <p>${eventText(chosen)}　${chosen.target==='pet'?'我方':chosen.target==='foe'?'对手':'战场'} · 规则 v${chosen.version}</p>
      ${chosen.cause?btn('event','追溯前因 · #'+chosen.cause,'quiet',`data-seq="${chosen.cause}"`):''}</div>`:'';
   return modalTitle('战斗记录',`第 ${b.turn} 回合 · ${b.events.length} 条记录`)+`<div class="modal-body">${proof}<div class="row">${btn('replay',icon('play')+'回放过程','small-btn','aria-label="回放过程"')}<small>只读回放，不会重算。</small></div>
    <div class="loglist">${[...b.events].reverse().map(e=>btn('event',
-     `<i>#${e.seq}</i><span>${describe(e)}<small>${esc(e.text)}</small></span><b>${e.turn} 回合</b>`,
+     `<i>#${e.seq}</i><span>${describe(e)}<small>${eventText(e)}</small></span><b>${e.turn} 回合</b>`,
      e.seq===seq?'selected':'',`data-seq="${e.seq}"`)).join('')}</div></div>`;
 }

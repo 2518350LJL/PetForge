@@ -38,6 +38,8 @@ def validate_url(endpoint: str):
         or not re.fullmatch(r"(?i)(?:[a-z0-9-]+\.)+[a-z]{2,63}", host)
         or host.endswith((".localhost", ".local", ".internal"))
         or not re.fullmatch(r"/?[a-zA-Z0-9._/-]*", url.path)
+        or "//" in url.path
+        or {"..", "."}.intersection(url.path.split("/"))
     ):
         raise ValueError("请输入公开的 HTTPS 服务根地址，不要包含凭据、参数或端口")
 
@@ -48,6 +50,7 @@ def public_host(endpoint):
         addresses = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
         if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
             raise ModelUnavailable("仅允许公开 HTTPS 服务")
+        return addresses[0][4][0]
     except OSError as exc:
         raise ModelUnavailable("无法连接到服务") from exc
 
@@ -80,14 +83,17 @@ def messages(wish, opened):
     ]
 
 
-def _call(settings, body, transport):
-    headers = {"Authorization": "Bearer " + settings.key}
+def _call(settings, body, transport, *, address=None):
+    endpoint = httpx.URL(settings.endpoint + "/chat/completions")
+    headers = {"Authorization": "Bearer " + settings.key, "Host": endpoint.host}
+    # 固定已审核的公网地址，TLS 验证仍然使用服务域名。
+    url = endpoint.copy_with(host=address) if address else endpoint
     with (
         httpx.Client(
             transport=transport, timeout=25, trust_env=False, follow_redirects=False
         ) as cli,
         cli.stream(
-            "POST", settings.endpoint + "/chat/completions", headers=headers, json=body
+            "POST", url, headers=headers, json=body, extensions={"sni_hostname": endpoint.host}
         ) as reply,
     ):
         reply.raise_for_status()
@@ -99,12 +105,21 @@ def _call(settings, body, transport):
     return json.loads(content)
 
 
+def _contains(value, secret):
+    if isinstance(value, dict):
+        return any(secret in k or _contains(v, secret) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_contains(item, secret) for item in value)
+    return isinstance(value, str) and secret in value
+
+
 class Cloud:
     def __init__(self, transport=None):
         self._transport = transport
         self._gate = threading.Lock()
         self._settings = None
         self._calls = 0
+        self._generation = 0
         self._tokens = 0
         self._unknown = 0
         self._estimate = 0
@@ -120,12 +135,18 @@ class Cloud:
         if key == model or model.lower().startswith("sk-"):
             raise ValueError("请检查模型名")
         with self._gate:
+            self._generation += 1
             self._settings = Settings(endpoint.rstrip("/"), model, limit, key)
             self._calls = 0
 
     def off(self):
         with self._gate:
             self._settings = None
+            self._generation += 1
+
+    def generation(self):
+        with self._gate:
+            return self._generation
 
     def summary(self):
         with self._gate:
@@ -140,8 +161,10 @@ class Cloud:
                 "estimate_chars": self._estimate,
             }
 
-    def _reserve(self, size):
+    def _reserve(self, size, ticket):
         with self._gate:
+            if ticket != self._generation:
+                raise ModelUnavailable("授权已变更，旧请求已失效")
             settings = self._settings
             if not settings or self._calls >= settings.limit:
                 raise ModelUnavailable("云端未授权或次数已用完，可切换到离线模板")
@@ -150,11 +173,11 @@ class Cloud:
             self._estimate = size
             return settings
 
-    def generate(self, wish, opened):
+    def generate(self, wish, opened, *, ticket=None):
+        ticket = self.generation() if ticket is None else ticket
         prompt = messages(wish, opened)
-        settings = self._reserve(sum(len(m["content"]) for m in prompt))
-        if self._transport is None:
-            public_host(settings.endpoint)
+        settings = self._reserve(sum(len(m["content"]) for m in prompt), ticket)
+        address = public_host(settings.endpoint) if self._transport is None else None
         payload = {
             "model": settings.model,
             "messages": prompt,
@@ -162,7 +185,9 @@ class Cloud:
             "response_format": {"type": "json_object"},
         }
         try:
-            response = _call(settings, payload, self._transport)
+            if ticket != self.generation():
+                raise ModelUnavailable("授权已关闭，请重新发起")
+            response = _call(settings, payload, self._transport, address=address)
             used = (response.get("usage") or {}).get("total_tokens")
             if type(used) is int and used >= 0:
                 with self._gate:
@@ -171,7 +196,10 @@ class Cloud:
             text = response["choices"][0]["message"]["content"]
             if not isinstance(text, str) or settings.key in text:
                 raise ModelUnavailable("服务返回格式异常")
-            return Proposal.model_validate_json(text)
+            decoded = json.loads(text)
+            if _contains(decoded, settings.key) or ticket != self.generation():
+                raise ModelUnavailable("授权已变化或响应不可接受，未写入候选")
+            return Proposal.model_validate(decoded)
         except httpx.TimeoutException:
             raise ModelUnavailable("模型响应超时，未扣铸料") from None
         except (httpx.HTTPError, OSError, UnicodeError):

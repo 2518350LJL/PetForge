@@ -112,3 +112,13 @@
 @media(max-height:820px) and (min-width:800px){.shell{padding-bottom:10px}.stage{height:clamp(224px,calc(100svh - 420px),354px)}}
 
 #preview{animation:none}
+
+.mana .kept:not(.lit){background:transparent;box-shadow:none;border:2px solid #9b7e5a}
+.damage-pop{top:calc(35% + var(--slot,0) * 8%);z-index:2;animation-duration:1.45s}
+.chain{position:absolute;top:40%;left:50%;transform:translateX(-50%);font-size:15px;color:#fff3ad;background:#281d41e8;border:2px solid var(--gold);box-shadow:none;max-width:34%;pointer-events:auto;animation:discover .42s steps(6)}
+.chain:active:not(:disabled){transform:translate(-50%,1px)}
+@keyframes discover{0%{letter-spacing:4px;opacity:.45;translate:0 12px}100%{letter-spacing:0;opacity:1;translate:0 0}}
+.live-rules{display:flex;gap:5px;position:absolute;bottom:6px;left:12px;max-width:95%;overflow:auto}
+.active-tag{border:1px solid #65ceb9;color:#c4f4db;padding:4px 9px;min-height:24px;font-size:12px;white-space:nowrap;clip-path:none;box-shadow:none;background:#101931e0}
+.status.left{flex-wrap:wrap;max-width:40%}
+@media(max-width:720px){.chain{font-size:11px;top:32%;gap:2px;padding:4px 6px;min-height:29px}.chain svg{display:none}.damage-pop{font-size:24px}.status-tag{min-height:26px}.live-rules{max-width:92%}.control-strip .play-controls{gap:4px}.play-controls .small-btn{font-size:12px;padding-inline:5px}}

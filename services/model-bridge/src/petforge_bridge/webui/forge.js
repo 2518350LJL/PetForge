@@ -41,6 +41,7 @@ function manual(s,d){
       <label>能量消耗<input id="energy" type="number" min="1" max="6" value="${d.energy||2}"></label>
     </div>
     <label class="check"><input id="whole-run" type="checkbox" ${d.whole?'checked':''}> 整局装备 · 只可选攻、防、速度、暴击</label>
+    ${s.unlocks.dream>0?`<div class="idea"><small>想试试沉睡时攒伤、醒来时爆发？写好名字，先免费留个草稿。</small>${btn('idea','预存蓄梦','small-btn')}</div>`:''}
     ${locked.length?`<small>待解锁　${locked.map(k=>kinds[k]+'（还差 '+s.unlocks[k]+' 星）').join(' · ')}</small>`:''}
   </div>`;
 }
