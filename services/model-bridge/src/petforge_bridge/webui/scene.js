@@ -51,7 +51,8 @@ function actors(c,b,id,t,motion,width,y) {
   oval(x1,y,Math.round(36*size),6,'#1617349c');oval(x2,y,Math.round(33*size),6,'#1617349c');
   const lunge=motion.attack&&p<.5?charge:0;
   const leap=motion.attack&&p<.5?-charge*.3:0;
-  const x=x1+lunge-(heroHit?recoil:0);
+  const evadeShift=motion.dodge&&p<.6?Math.sin(Math.min(1,p*1.6)*Math.PI)*16:0;
+  const x=x1+lunge-(heroHit?recoil:0)+evadeShift;
   const u=x2-(motion.move?charge:0)+(motion.foe?recoil:0);
   if(b.pet.guard>0)at(c,x,y-31*size,()=>shield(c,0,0,t),size);
   if(!b.pet.hp)c.globalAlpha=.55;
@@ -124,8 +125,9 @@ export function showScene(canvas,state,events=[],paused=false,speed=1){
     lastMotion={start:performance.now(),ttl:Math.max(200,690/speed),
       pet:events.some(e=>e.kind==='damage'&&e.amount>0),
       foe:seen(['hit','reflect','basic','burn_hit','wake_hit','dream_hit','break_back']),
-      heal:seen(['heal']),guard:seen(['guard','echo_guard']),attack:seen(['hit','basic']),
-      move:seen(['move'])};
+      heal:seen(['heal','dream_heal']),guard:seen(['guard','echo_guard','wake_guard','sleep_guard','absorb']),
+      attack:seen(['hit','basic','reflect','break_back','wake_hit','dream_hit']),
+      move:seen(['move']),dodge:seen(['evade','dodge'])};
   }
   const theme=hero?0:b?.pet.hp<=b?.pet.max_hp*.3?2:[0,1,0,2][state.run.cleared]||0;
   const freezeAt=paused&&!hero

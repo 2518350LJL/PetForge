@@ -97,6 +97,7 @@ def present(profile):
         include={
             "length",
             "phase",
+            "creations",
             "cleared",
             "cards",
             "carried",

@@ -172,5 +172,12 @@ export async function campAction(ctx){
       return;
     }
     case 'replay':return modal(playback(ui.review||s.battle,ui));
+    case 'playback-toggle':{
+      ui.playbackPaused=!ui.playbackPaused;
+      button.textContent=ui.playbackPaused?'继续回放':'暂停回放';
+      const state=document.getElementById('playback-state');
+      if(state)state.textContent=ui.playbackPaused?'已暂停。':'只读回放，不改动存档。';
+      return;
+    }
   }
 }

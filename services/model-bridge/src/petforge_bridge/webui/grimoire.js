@@ -85,18 +85,20 @@ export function collection(s,tab='book') {
 
 export function playback(b,ui){
   clearInterval(ui.playback);
-  let n=0;
+  ui.playbackIndex=0;
+  ui.playbackPaused=false;
   function update(){
     const panel=document.getElementById('playback');
     if(!panel){clearInterval(ui.playback);return;}
-    if(n>=b.events.length){clearInterval(ui.playback);return;}
-    const e=b.events[n++];
-    panel.innerHTML=`<small>回合 ${e.turn}　${n} / ${b.events.length}</small>
+    if(ui.playbackIndex>=b.events.length){clearInterval(ui.playback);return;}
+    const e=b.events[ui.playbackIndex++];
+    panel.innerHTML=`<small>回合 ${e.turn}　${ui.playbackIndex} / ${b.events.length}</small>
     <h2>${describe(e)}</h2><p>${eventText(e)}</p>
-    <div class="meter"><i style="width:${n/b.events.length*100}%"></i></div>`;
+    <div class="meter"><i style="width:${ui.playbackIndex/b.events.length*100}%"></i></div>`;
   }
-  ui.playback=setInterval(update,610);
+  ui.playback=setInterval(()=>{if(!ui.playbackPaused)update();},610);
   return modalTitle('回放过程',esc(b.foe.name)+' · 重播记录，不重算胜负')+
     `<div class="modal-body"><div id="playback" class="quote-box"><small>从第 1 回合开始…</small></div>
-     ${btn('event','返回记录','ghost')}</div>`;
+     <div class="row">${btn('playback-toggle','暂停回放','small-btn')}${btn('event','返回记录','ghost')}</div>
+     <small id="playback-state">只读回放，不改动存档。</small></div>`;
 }

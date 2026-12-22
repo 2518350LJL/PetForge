@@ -95,7 +95,7 @@ export function camp(s,ui){
       <small>${r.unlocked_now.map(k=>'已解锁 '+kinds[k]).join(' · ')}</small></div></div>
       <div class="destination"><small>${n===3?'决战':'下一战'}</small>
         <b>${element(s.next.element)} ${esc(s.next.name)}</b></div>
-      ${btn('depart',`下一战 ${icon('arrow')}`,'primary','aria-label="下一战"')}
+      <div class="camp-actions">${btn('lab',icon('fire')+'规则实验','small-btn')}${btn('depart',`下一战 ${icon('arrow')}`,'primary','aria-label="下一战"')}</div>
     </div>
     ${r.tutorial&&n===1?'<p class="guide">拿到第一颗种子了！给招式起名，确认后就能在下一战试用。金克木、木克土、土克水、水克火、火克金。</p>':''}
     ${r.earned.length?`<div class="awards">${badges(s,r.earned)}</div>`:''}

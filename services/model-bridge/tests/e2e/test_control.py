@@ -1,6 +1,8 @@
+import pytest
 from playwright.sync_api import expect
 
 
+@pytest.mark.no_guide
 def test_control_editor_and_handover(page, web_game):
     page.get_by_role("button", name="开始冒险").click()
     page.get_by_role("button", name="暂停", exact=True).click()
@@ -22,6 +24,7 @@ def test_control_editor_and_handover(page, web_game):
     assert state.control == b.control and state.step == 0
 
 
+@pytest.mark.no_guide
 def test_paused_frame_danger_and_explicit_advance(page, web_game):
     page.get_by_role("button", name="开始冒险").click()
     page.get_by_role("button", name="暂停", exact=True).click()

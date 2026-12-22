@@ -13,6 +13,10 @@ from playwright.sync_api import sync_playwright
 from petforge_bridge.service import Game
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "no_guide: 用例测的是不带首战引导的路径")
+
+
 @pytest.fixture(scope="module")
 def browser():
     with sync_playwright() as driver:
@@ -62,7 +66,7 @@ def site(web_game):
 
 
 @pytest.fixture
-def page(browser, site):
+def page(browser, site, request):
     page = browser.new_page(viewport={"width": 1440, "height": 900}, locale="zh-CN")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -70,7 +74,8 @@ def page(browser, site):
         "request", lambda req: errors.append("非本机请求") if not req.url.startswith(site) else None
     )
     page.set_default_timeout(4000)
-    page.goto(site, wait_until="networkidle")
+    query = "?guide=off" if request.node.get_closest_marker("no_guide") else ""
+    page.goto(site + query, wait_until="networkidle")
     if page.locator("#opening").is_visible():
         page.keyboard.press("Escape")
     yield page

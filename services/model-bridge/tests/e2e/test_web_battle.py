@@ -1,7 +1,9 @@
 import httpx
+import pytest
 from playwright.sync_api import expect
 
 
+@pytest.mark.no_guide
 def test_loopback_and_untrusted_writes(site):
     with httpx.Client(base_url=site, trust_env=False) as client:
         state = client.get("/api/state")
@@ -20,6 +22,7 @@ def test_loopback_and_untrusted_writes(site):
         assert "frame-ancestors 'none'" in state.headers["content-security-policy"]
 
 
+@pytest.mark.no_guide
 def test_start_preview_cancel_play_pause(page, web_game):
     page.get_by_role("button", name="开始冒险").click()
     page.get_by_role("button", name="暂停", exact=True).click()
@@ -44,6 +47,7 @@ def test_start_preview_cancel_play_pause(page, web_game):
     expect(page.locator("[data-action=speed]")).to_contain_text("2")
 
 
+@pytest.mark.no_guide
 def test_responsive_ready_battle_and_hand(page):
     for w, h in [(1280, 720), (390, 844), (768, 1024)]:
         page.set_viewport_size({"width": w, "height": h})
@@ -56,6 +60,7 @@ def test_responsive_ready_battle_and_hand(page):
         expect(page.locator("[data-card]")).to_have_count(3)
 
 
+@pytest.mark.no_guide
 def test_untrusted_action_payloads_and_hidden_state(site, web_game):
     with httpx.Client(base_url=site, trust_env=False) as c:
         state = c.get("/api/state").json()

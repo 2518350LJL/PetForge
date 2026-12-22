@@ -88,7 +88,7 @@ export function board(s,ui){
   const total=Array.from({length:10},(_,i)=>`<i class="${i<b.pet.energy?'lit':''} ${i<limit?'kept':''}"></i>`).join('');
   const last=b.events.findLast(e=>!['regen','move','guide'].includes(e.kind));
   const eventInfo=last?describe(last):'轮到你了 · 点选一张牌查看效果';
-  const hits=ui.hits.filter(e=>e.amount&&['damage','hit','basic','reflect','burn_hit','dream_hit','wake_hit','break_back'].includes(e.kind));
+  const hits=(ui.pops||[]).filter(p=>p&&p.text);
   const hint=b.actor==='foe'?'敌方行动中，下一手可干预':b.control.takeover?'接管中 · 由你决定下一手':
     ui.paused?'指挥中 · 选择技能查看预览':b.control.mode==='manual'?'普通攻击 · 技能交给你':'自动战斗中';
   const mana=`<div class="mana">${icon('bolt')} <b>${b.pet.energy}<small> / 10</small></b><div>${total}</div>${limit?`<span>预留 ${limit}</span>`:''}</div>`;
@@ -105,8 +105,8 @@ export function board(s,ui){
       <div class="place">${arenaNames[Math.min(r.cleared,3)]}</div>
       <div class="status left">${status(b,'pet')}</div>
       <div class="status right">${!over?threat:''}${status(b,'foe')}</div>
-      ${hits.map((hit,i)=>btn('event','−'+hit.amount,`damage-pop ${hit.target}`,
-        `data-seq="${hit.seq}" style="--slot:${i%3};animation-delay:${i*.12/ui.speed}s"`)).join('')}
+      ${hits.map((hit,i)=>btn('event',esc(hit.text),`${hit.cls||'damage-pop'} ${hit.target||''}`,
+        `data-seq="${hit.seq||0}" style="--slot:${i%3};animation-delay:${hit.delay||0}s"`)).join('')}
       ${chain(b,ui)}${!ui.pick&&!over?activeRules(b):''}
       ${ui.pick?previewPanel(b,ui):''}
       ${over?`<div class="battle-result"><b>${won?'战斗胜利':'惜败'}</b>
@@ -115,7 +115,7 @@ export function board(s,ui){
     <div class="control-strip">${mana}<span class="hint">${over?esc(b.events.at(-1).text):hint}</span>${!over?actions:''}</div>
     <div class="tray">
       <div class="tray-title"><span>${icon('paw')} 战斗技能</span><div class="row">
-      ${!over?btn('basic','普攻','small-btn',foe?'disabled':'')+btn('wait','留手','small-btn',foe?'disabled':'')+btn('take',b.control.takeover?'交还':'接管','small-btn')+btn('control',icon('gear')+'出牌设置','small-btn','aria-label="出牌设置"'):''}
+      ${!over?btn('basic','普攻','small-btn',foe?'disabled':'')+btn('wait','留手','small-btn',foe?'disabled':'')+btn('take',b.control.takeover?'交还':'接管','small-btn')+(ui.guiding?'':btn('control',icon('gear')+'出牌设置','small-btn','aria-label="出牌设置"')):''}
       </div></div>
       <div class="cards">${choices.map((c,i)=>skill(c,b,i,ui.pick===c.uid,ui.dense)).join('')}</div>
       <div class="footline">${btn('event',eventInfo,'news',`data-seq="${last?.seq||1}"`)}

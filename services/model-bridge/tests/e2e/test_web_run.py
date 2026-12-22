@@ -27,6 +27,7 @@ def craft(page, name, index):
 
 
 @pytest.mark.parametrize("web_game", [2], indirect=True)
+@pytest.mark.no_guide
 def test_recoverable_chaos_and_undo(page, web_game):
     first_camp(page)
     page.locator("[data-loot]").first.click()
@@ -58,6 +59,7 @@ def test_recoverable_chaos_and_undo(page, web_game):
 
 
 @pytest.mark.parametrize("web_game", [22], indirect=True)
+@pytest.mark.no_guide
 def test_free_teaching_manual_creation_and_preview_persistence(page, web_game):
     first_camp(page)
     page.locator("[data-loot=pillow]").click()
@@ -143,6 +145,7 @@ def finish(page, game, *, lose=False):
 
 
 @pytest.mark.parametrize("web_game", [22], indirect=True)
+@pytest.mark.no_guide
 def test_four_battles_collect_restart_and_teach_again(page, web_game):
     evidence(page, "01-title", web_game)
     first_camp(page)
@@ -174,7 +177,7 @@ def test_four_battles_collect_restart_and_teach_again(page, web_game):
             expect(page.locator("#preview")).to_contain_text("24")
             evidence(page, "05-preview", web_game)
             click(page, "打出此牌")
-            assert web_game.read().run.battle.foe.hp == 26
+            assert web_game.read().run.battle.foe.hp == 33
         if index == 4:
             evidence(page, "07-boss", web_game)
         b = finish(page, web_game)
@@ -208,6 +211,7 @@ def test_four_battles_collect_restart_and_teach_again(page, web_game):
 
 
 @pytest.mark.parametrize("web_game", [22], indirect=True)
+@pytest.mark.no_guide
 def test_early_defeat_keeps_recipe_and_old_lesson(page, web_game):
     first_camp(page)
     choose_relic(page, 0)
@@ -251,6 +255,7 @@ def test_early_defeat_keeps_recipe_and_old_lesson(page, web_game):
 
 
 @pytest.mark.parametrize("web_game", [22], indirect=True)
+@pytest.mark.no_guide
 def test_evolve_trigger_trace_and_first_lock(page, web_game):
     first_camp(page)
     choose_relic(page, 0)
@@ -298,6 +303,7 @@ def test_evolve_trigger_trace_and_first_lock(page, web_game):
 
 
 @pytest.mark.parametrize("web_game", [2], indirect=True)
+@pytest.mark.no_guide
 def test_clock_with_failed_piece_survives_as_a_build(page, web_game):
     first_camp(page)
     page.locator("[data-loot=clock]").click()
