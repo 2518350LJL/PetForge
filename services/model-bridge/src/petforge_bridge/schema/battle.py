@@ -75,6 +75,7 @@ class Strategy(Record):
 
 
 class Battle(Record):
+    level: Literal["calm", "normal", "hard", "nightmare"] = "calm"
     lesson: Strategy | None = None
     control: Control = Field(default_factory=Control)
     pattern: tuple[Move, ...] = ()

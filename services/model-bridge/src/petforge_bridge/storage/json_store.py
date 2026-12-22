@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import threading
+import time
 import warnings
 from collections.abc import Callable
 from contextlib import contextmanager
@@ -37,6 +38,18 @@ def _load(file: Path) -> dict:
         raise CorruptSave("档案校验失败，原件保留。可尝试从最近的镜像恢复。") from exc
 
 
+def _replace(source: Path, destination: Path):
+    # Windows 可能短时拒绝覆盖。只重试发布同一个已校验副本，不能再次运行交易。
+    for delay in (0.015, 0.04, 0.10, 0.20):
+        try:
+            return source.replace(destination)
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) not in {5, 32, 33}:
+                raise
+            time.sleep(delay)
+    return source.replace(destination)
+
+
 def _atomic(dest: Path, data: bytes):
     with NamedTemporaryFile(dir=dest.parent, prefix=".save-", delete=False) as temp:
         pending = Path(temp.name)
@@ -49,7 +62,7 @@ def _atomic(dest: Path, data: bytes):
             pending.unlink(missing_ok=True)
             raise
     try:
-        pending.replace(dest)
+        _replace(pending, dest)
     finally:
         pending.unlink(missing_ok=True)
 
@@ -105,7 +118,7 @@ class JsonStore:
                     self.pending.unlink(missing_ok=True)
                 raise
             try:
-                self.pending.replace(self.backup)
+                _replace(self.pending, self.backup)
             except OSError:
                 # 主档提交已完成，此处不重复执行扣费或判奖。
                 warnings.warn("主档已保存，镜像写入失败。", RuntimeWarning, stacklevel=2)

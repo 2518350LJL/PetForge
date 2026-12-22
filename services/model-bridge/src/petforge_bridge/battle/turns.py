@@ -3,6 +3,7 @@
 from random import Random
 
 from petforge_bridge.battle.availability import CONDITIONS, matches, reason
+from petforge_bridge.battle.challenge import strike_power
 from petforge_bridge.battle.control import restricted
 from petforge_bridge.battle.effects import bonus, wake
 from petforge_bridge.battle.elements import factor, scaled
@@ -20,7 +21,7 @@ def draw(b: Battle, turn: int):
 
 
 def enemy_power(b):
-    raw = max(1, b.foe.attack + b.intent.power - b.pet.defense)
+    raw = strike_power(b)
     return scaled(raw, b.foe.element, b.pet.element)
 
 

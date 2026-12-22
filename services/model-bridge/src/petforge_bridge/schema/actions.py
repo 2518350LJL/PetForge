@@ -58,7 +58,18 @@ class Configure(Record):
     limit: int = Field(ge=1, le=50, strict=True)
 
 
+class Trial(Record):
+    code: str = Field(default="", max_length=40)
+    difficulty: Literal["calm", "normal", "hard", "nightmare"] = "normal"
+
+
+class Inscription(Record):
+    trigger: Literal["break", "wake"]
+
+
 class Embark(Record):
+    difficulty: Literal["calm", "normal", "hard", "nightmare"] | None = None
+    code: str = Field(default="", max_length=40)
     carry: tuple[Key, ...] | None = Field(default=None, max_length=3)
 
 
@@ -113,6 +124,9 @@ ACTIONS = {
     "reroll": Token,
     "configure": Configure,
     "offline": Empty,
+    "inscribe": Inscription,
+    "practice": Trial,
+    "leave": Empty,
     "start": Embark,
     "collect": Empty,
     "recover": Empty,
@@ -128,4 +142,4 @@ ACTIONS = {
 def validate_action(action, data):
     if action not in ACTIONS:
         raise ValueError("当前版本不支持这种操作")
-    return ACTIONS[action].model_validate(data).model_dump(exclude_unset=True)
+    return ACTIONS[action].model_validate(data).model_dump(exclude_unset=action != "practice")

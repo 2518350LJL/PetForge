@@ -33,8 +33,8 @@ def summarize(b):
     }
 
 
-def demo(game: Game, seed=22, name="借你一爪", recipe=7, element="水"):
-    p = game.apply(begin, seed=seed, length=3)
+def demo(game: Game, seed=22, name="借你一爪", recipe=7, element="水", difficulty="calm"):
+    p = game.apply(begin, code=str(seed), length=3, difficulty=difficulty)
     start = perf_counter()
     forged = 0
     elapsed = 0.0
@@ -92,7 +92,10 @@ def render(result, name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--seed", type=int, default=22)
+    parser.add_argument("--seed", default="22")
+    parser.add_argument(
+        "--difficulty", choices=("calm", "normal", "hard", "nightmare"), default="calm"
+    )
     parser.add_argument("--name", default="借你一爪")
     parser.add_argument("--recipe", type=int, default=7, choices=range(len(templates())))
     parser.add_argument("--element", choices=tuple("金木水火土"), default="水")
@@ -101,7 +104,14 @@ def main():
     directory = ROOT / "data" / "isolated-test"
     directory.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=directory) as path:
-        result = demo(Game(JsonStore(Path(path))), args.seed, args.name, args.recipe, args.element)
+        result = demo(
+            Game(JsonStore(Path(path))),
+            args.seed,
+            args.name,
+            args.recipe,
+            args.element,
+            args.difficulty,
+        )
     if args.json:
         print(json.dumps(result, ensure_ascii=False))
     else:

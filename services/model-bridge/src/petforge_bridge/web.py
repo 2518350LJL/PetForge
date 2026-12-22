@@ -27,6 +27,8 @@ from petforge_bridge.llm.cloud import Cloud
 from petforge_bridge.meta.progress import favorite, take
 from petforge_bridge.meta.settlement import bind, discard_plan, pin, release, restart, undo
 from petforge_bridge.meta.strategies import prepare, select, teach
+from petforge_bridge.meta.workbench import inscribe
+from petforge_bridge.practice import PracticePool
 from petforge_bridge.presenter import battle_view, present, preview
 from petforge_bridge.schema.actions import validate_action
 from petforge_bridge.schema.models import Key, Record
@@ -65,6 +67,7 @@ def perform(game, cmd):
         return {"report": battle_view(r.reports[d["index"]])}, False
     actions = {
         "start": (begin, (), d),
+        "inscribe": (inscribe, (), d),
         "restart": (restart, (), {}),
         "plan": (plan, (), {"token": cmd.key, **d}),
         "commit": (complete, (), d),
@@ -118,6 +121,7 @@ def failure(message, status=400):
 def create_app(game=None, cloud=None):
     cloud = cloud or Cloud()
     auth_receipts = set()
+    practice = PracticePool()
     game = game or Game()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     nonce = secrets.token_hex(24)
@@ -127,6 +131,8 @@ def create_app(game=None, cloud=None):
         host = request.headers.get("host", "")
         if not re.fullmatch(r"(127\.0\.0\.1|localhost)(:\d{1,5})?", host):
             return failure("仅本机访问", 403)
+        if "x-practice" in request.headers and not request.headers.get("x-practice", "").strip():
+            return failure("演练标识无效", 403)
         if request.method == "POST" and (
             request.headers.get("origin") != "http://" + host
             or request.headers.get("x-forge") != nonce
@@ -149,7 +155,13 @@ def create_app(game=None, cloud=None):
         return FileResponse(ASSETS / "index.html")
 
     @app.get("/api/state")
-    def state():
+    def state(request: Request):
+        token = request.headers.get("x-practice", "")
+        if token:
+            try:
+                return {"nonce": nonce, "practice": token, **present(practice.find(token).read())}
+            except ValueError as exc:
+                return failure(str(exc), 409)
         try:
             return {"nonce": nonce, "cloud": cloud.summary(), **present(game.read())}
         except CorruptSave as exc:
@@ -161,9 +173,17 @@ def create_app(game=None, cloud=None):
     async def act(request: Request, background: BackgroundTasks):
         try:
             cmd = await read_body(request)
+            token = request.headers.get("x-practice", "")
+            if cmd.action == "leave":
+                practice.leave(token)
+                return {"left": True}
+            if token:
+                return await run_in_threadpool(practice.perform, token, cmd, perform)
+            if cmd.action == "practice":
+                return await run_in_threadpool(practice.create, cmd.data)
             if cmd.action == "recover":
                 await run_in_threadpool(game.store.recover)
-                return await run_in_threadpool(state)
+                return await run_in_threadpool(state, request)
             if cmd.action in ("configure", "offline"):
                 if cmd.key not in auth_receipts:
                     if cmd.action == "configure":
@@ -171,7 +191,7 @@ def create_app(game=None, cloud=None):
                     else:
                         cloud.off()
                     auth_receipts.add(cmd.key)
-                return await run_in_threadpool(state)
+                return await run_in_threadpool(state, request)
             ticket = cloud.generation()
             result, fresh = await run_in_threadpool(perform, game, cmd)
             if cmd.action in {"forge", "reroll"}:

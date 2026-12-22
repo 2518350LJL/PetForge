@@ -89,6 +89,11 @@ class Fusion(Record):
 
 
 class Run(Record):
+    trial_rule: Literal["break", "wake"] | None = None
+    difficulty: Literal["calm", "normal", "hard", "nightmare"] = "calm"
+    seed_text: str = ""
+    previous_code: str = ""
+    creations: int = 0
     uid: Key = "first"
     seed: int = 1
     length: Literal[3, 4] = 4

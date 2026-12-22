@@ -166,6 +166,7 @@ def confirm(p: Profile, token: str) -> Profile:
     run = p.run.model_copy(
         update={
             "seeds": p.run.seeds - 1,
+            "creations": p.run.creations + 1,
             "ore": p.run.ore - q.price,
             "cards": (*p.run.cards, card),
             "draft": None,

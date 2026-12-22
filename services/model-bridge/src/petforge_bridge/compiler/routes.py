@@ -77,7 +77,7 @@ def _local(wish, run, idx):
 
 
 def _signature(p, values):
-    args = (p.run.uid, len(p.library), p.run.cleared, values)
+    args = (p.run.creations, p.run.cleared, values)
     return hashlib.sha256(json.dumps(args, sort_keys=True).encode()).hexdigest()
 
 
@@ -101,8 +101,14 @@ def forge(
     if source == "manual" and (manual is None or invited):
         raise ValueError("请先选择手动效果")
     payload = manual.model_dump(mode="json") if isinstance(manual, Proposal) else manual
-    signature = _signature(p, (source, name.strip(), intent.strip(), invited, payload, index))
+    values = (source, name.strip(), intent.strip(), invited, payload, index)
+    signature = _signature(p, values)
     old = p.run.cache.get(signature)
+    if not old and p.run.cache:
+        # 首次载入 M5 的同局历史候选时，兼容曾包含存档身份的旧键。
+        legacy = (p.run.uid, len(p.library), p.run.cleared, values)
+        key = hashlib.sha256(json.dumps(legacy, sort_keys=True).encode()).hexdigest()
+        old = p.run.cache.get(key)
     waiting = request(
         p,
         name,

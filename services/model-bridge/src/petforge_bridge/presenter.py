@@ -1,6 +1,7 @@
 """只提供玩家能看到的信息。未知抽牌、未来种子和隐藏结果不送到前端。"""
 
 from petforge_bridge.battle.availability import reason
+from petforge_bridge.battle.challenge import fury
 from petforge_bridge.battle.control import restricted
 from petforge_bridge.battle.elements import attributes
 from petforge_bridge.battle.run import foe_info
@@ -9,7 +10,9 @@ from petforge_bridge.compiler.fallback import templates
 from petforge_bridge.content import BADGES, RELICS, REWARDS, WORLD
 from petforge_bridge.meta.progress import bond_slots, snapshot
 from petforge_bridge.meta.strategies import active, available
+from petforge_bridge.meta.workbench import compare
 from petforge_bridge.schema.battle import Fighter
+from petforge_bridge.schema.expedition import describe
 
 
 def preview(profile, uid):
@@ -62,7 +65,16 @@ def battle_view(b):
         {**c.model_dump(mode="json"), "reason": reason(b, c), "restricted": restricted(b, c)}
         for c in b.cards
     ]
-    return {**value, "cards": cards, "incoming": enemy_power(b), "danger": dangerous(b)}
+    upcoming = (
+        b.model_copy(update={"turn": b.turn + 1}) if b.first == "foe" and b.actor == "pet" else b
+    )
+    return {
+        **value,
+        "cards": cards,
+        "incoming": enemy_power(upcoming),
+        "fury": fury(upcoming),
+        "danger": dangerous(b),
+    }
 
 
 def job_view(job):
@@ -89,6 +101,7 @@ def present(profile):
             "cards",
             "carried",
             "pinned",
+            "trial_rule",
             "ore",
             "seeds",
             "relics",
@@ -136,6 +149,8 @@ def present(profile):
         "revision": profile.revision,
         "run": run,
         "progress": progress,
+        "expedition": describe(r),
+        "lab": compare(profile) if r.phase == "camp" else None,
         "job": job_view(r.job),
         "latest": latest,
         "reports": reports,

@@ -12,3 +12,5 @@ if WORLD["version"] != 1:
 REWARDS = json.loads((DATA / "rewards.json").read_text(encoding="utf-8"))
 RELICS = {r["key"]: r for r in REWARDS["relics"]}
 BADGES = {b["key"]: b for b in REWARDS["badges"]}
+
+EXPEDITIONS = json.loads((DATA / "expeditions.json").read_text(encoding="utf8"))

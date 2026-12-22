@@ -1,0 +1,55 @@
+{
+  "version": "PF1",
+  "levels": {
+    "calm": {
+      "tag": "C",
+      "title": "悠闲",
+      "hp": 100,
+      "force": 100,
+      "fury": 0,
+      "ramp": 0,
+      "hint": "原版节奏，放心试招"
+    },
+    "normal": {
+      "tag": "S",
+      "title": "标准",
+      "hp": 114,
+      "force": 108,
+      "fury": 8,
+      "ramp": 2,
+      "hint": "第 8 回合起，敌人逐轮加压"
+    },
+    "hard": {
+      "tag": "H",
+      "title": "困难",
+      "hp": 123,
+      "force": 116,
+      "fury": 6,
+      "ramp": 2,
+      "hint": "第 6 回合起持续增伤，提防连击"
+    },
+    "nightmare": {
+      "tag": "N",
+      "title": "噩梦",
+      "hp": 133,
+      "force": 122,
+      "fury": 5,
+      "ramp": 3,
+      "hint": "重击开场，第 5 回合起持续狂暴"
+    }
+  },
+  "lab": {
+    "break": {
+      "cost": 1,
+      "kind": "break_back",
+      "name": "试验·破盾反击",
+      "value": 8
+    },
+    "wake": {
+      "cost": 3,
+      "kind": "wake_hit",
+      "name": "试验·苏醒反击",
+      "value": 8
+    }
+  }
+}

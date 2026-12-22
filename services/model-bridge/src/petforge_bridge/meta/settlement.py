@@ -6,6 +6,7 @@ from petforge_bridge.collection.capacity import require_room
 from petforge_bridge.content import WORLD
 from petforge_bridge.meta.progress import award, bond_slots, check, snapshot
 from petforge_bridge.schema.battle import Control
+from petforge_bridge.schema.expedition import share
 from petforge_bridge.schema.models import Card
 from petforge_bridge.schema.profile import Blueprint, Fusion, Run
 
@@ -198,5 +199,11 @@ def restart(p, seed=None):
     if p.run.phase != "end" or not p.run.settled:
         raise ValueError("请先完成本局结算")
     seed = seed if seed is not None else int(uuid4().hex[:8], 16)
-    next_run = Run(uid=uuid4().hex, seed=seed, ore=p.carry)
+    next_run = Run(
+        uid=uuid4().hex,
+        seed=seed,
+        ore=p.carry,
+        previous_code=share(p.run),
+        difficulty=p.run.difficulty,
+    )
     return p.model_copy(update={"run": next_run, "carry": 0})

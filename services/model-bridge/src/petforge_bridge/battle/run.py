@@ -3,6 +3,7 @@
 from random import Random
 from uuid import uuid4
 
+from petforge_bridge.battle.challenge import opponent
 from petforge_bridge.battle.deck import starter
 from petforge_bridge.battle.elements import attributes
 from petforge_bridge.battle.engine import equip
@@ -12,7 +13,9 @@ from petforge_bridge.content import RELICS, REWARDS, WORLD
 from petforge_bridge.meta.progress import bond_slots, improve
 from petforge_bridge.meta.settlement import block, blueprint, finish
 from petforge_bridge.meta.strategies import active
-from petforge_bridge.schema.battle import Fighter, Move, Perk
+from petforge_bridge.meta.workbench import rune
+from petforge_bridge.schema.battle import Fighter, Perk
+from petforge_bridge.schema.expedition import choose
 from petforge_bridge.schema.profile import Profile, Run
 
 TUTORIAL = (
@@ -50,7 +53,8 @@ def equipment(run):
         Perk(uid=uid, **{k: RELICS[uid][k] for k in ("kind", "name", "value")})
         for uid in run.relics
     )
-    return (*tuple(Perk.model_validate(entry) for entry in REWARDS["innate"]), *held)
+    extra = (rune(run.trial_rule),) if run.trial_rule else ()
+    return (*tuple(Perk.model_validate(entry) for entry in REWARDS["innate"]), *held, *extra)
 
 
 def bonuses(pet, perks):
@@ -66,13 +70,10 @@ def bonuses(pet, perks):
 
 def encounter(run: Run, lesson=None):
     enemy = foe_info(run.route[run.cleared])
-    foe = Fighter(
-        **{k: v for k, v in enemy.items() if k not in ("key", "moves")}, max_hp=enemy["hp"]
-    )
+    foe, pattern, level = opponent(run, enemy)
     pet, mods = attributes(Fighter(**WORLD["pet"]), run.cards)
     perks = equipment(run)
     pet = bonuses(pet, perks)
-    pattern = tuple(Move.model_validate(m) for m in enemy["moves"])
     first = "pet" if pet.speed >= foe.speed else "foe"
     cards = (*starter(), *(c for c in run.cards if c.rule.scope == "battle"))
     owned = {c.uid for c in cards}
@@ -91,6 +92,7 @@ def encounter(run: Run, lesson=None):
         pet=pet,
         foe=foe,
         pattern=pattern,
+        level=level,
         innate=perks,
         intent=pattern[0],
         first=first,
@@ -106,11 +108,12 @@ def encounter(run: Run, lesson=None):
     return b.model_copy(update={"hand": draw(b, 1)})
 
 
-def begin(p: Profile, seed: int | None = None, length: int = 4, *, carry=None):
+def begin(
+    p: Profile, seed: int | None = None, length: int = 4, *, carry=None, difficulty=None, code=None
+):
     run = p.run
     if run.phase == "ready":
-        if seed is None:
-            seed = run.seed if run.uid != "first" else int(uuid4().hex[:8], 16)
+        seed, difficulty, seed_text = choose(run, seed, difficulty, code)
         carried = p.signatures if carry is None else tuple(carry)
         if (
             set(carried) - set(p.signatures)
@@ -123,6 +126,8 @@ def begin(p: Profile, seed: int | None = None, length: int = 4, *, carry=None):
         run = Run(
             uid=uuid4().hex if run.uid == "first" else run.uid,
             seed=seed,
+            difficulty=difficulty,
+            seed_text=seed_text,
             length=length,
             route=route(seed, length),
             tutorial=not p.adventures,
@@ -133,6 +138,8 @@ def begin(p: Profile, seed: int | None = None, length: int = 4, *, carry=None):
         )
     elif run.phase != "camp":
         raise ValueError("当前无法出发")
+    elif any(value is not None for value in (seed, code, difficulty, carry)):
+        raise ValueError("本局已开始，难度和种子将在下次开局选择")
     if run.wish or run.draft or run.job:
         raise ValueError("先确认或取消铸造")
     if run.latest:
@@ -174,6 +181,7 @@ def collect(p: Profile):
             "phase": "end" if end else "camp",
             "cleared": count,
             "reports": (*r.reports, b),
+            "trial_rule": None,
             "earned": (),
             "stars": (*r.stars, rank),
             "seeds": r.seeds + (2 if won else 0),

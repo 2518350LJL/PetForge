@@ -164,8 +164,8 @@ def _fight(initial, style, verify):
     return collect(p)
 
 
-def campaign(seed, style, *, until=4, verify=False):
-    p = begin(Profile(), seed)
+def campaign(seed, style, *, until=4, verify=False, difficulty="calm"):
+    p = begin(Profile(), seed, difficulty=difficulty)
     while True:
         p = _fight(p, style, verify)
         if p.run.phase == "end" or p.run.cleared == until:
@@ -213,14 +213,15 @@ def stats(b):
     }
 
 
-def trial(seed, style, verify=False):
-    p = campaign(seed, style, verify=verify)
+def trial(seed, style, verify=False, difficulty="calm"):
+    p = campaign(seed, style, verify=verify, difficulty=difficulty)
     r = p.run
     rounds = [stats(b) for b in r.reports]
     spent = sum(h.quote.price for h in p.history if h.status == "confirmed")
     return {
         "seed": seed,
         "style": style,
+        "difficulty": difficulty,
         "verified": verify,
         "fights": len(rounds),
         "victory": int(r.battle.winner == "pet"),
@@ -288,6 +289,9 @@ def stress(seed):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--kind", choices=["regression", "balance", "stress"], default="regression")
+    parser.add_argument(
+        "--difficulty", choices=("calm", "normal", "hard", "nightmare"), default="calm"
+    )
     parser.add_argument("--count", type=int, default=100)
     parser.add_argument("--start", type=int, default=0)
     parser.add_argument("--style", choices=tuple(PRIORITY))
@@ -298,7 +302,9 @@ def main():
         seed = i + args.start
         style = args.style or tuple(PRIORITY)[i % len(PRIORITY)]
         row = (
-            stress(seed) if args.kind == "stress" else trial(seed, style, args.kind == "regression")
+            stress(seed)
+            if args.kind == "stress"
+            else trial(seed, style, args.kind == "regression", args.difficulty)
         )
         print(json.dumps(row, ensure_ascii=False, separators=(",", ":")))
 
